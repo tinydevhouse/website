@@ -113,7 +113,12 @@ const websiteJsonLd =
     } catch {
       // storage can be blocked; fall through to the clock
     }
-    if (saved && typeof saved.t === 'number' && typeof saved.month === 'number') {
+    if (
+      saved &&
+      !saved.holidayPreview &&
+      typeof saved.t === 'number' &&
+      typeof saved.month === 'number'
+    ) {
       t = saved.t;
       m = saved.month;
     } else {

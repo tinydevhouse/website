@@ -258,8 +258,10 @@ export function mountScene() {
     'winter',
   ];
   const scene = { live: true, t: 12, month: 11, wx: 'overcast', temp: 5 };
+  let auroraNight = false;
   const clockFmt = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/Berlin',
+    year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
     month: 'numeric',
@@ -272,7 +274,11 @@ export function mountScene() {
         get = (k) => +p.find((x) => x.type === k).value;
       scene.t = (get('hour') % 24) + get('minute') / 60;
       scene.month = get('month') - 1;
-      const w = madeUp(get('day'), scene.month);
+      const day = get('day');
+      const evening = Date.UTC(get('year'), scene.month, day - (scene.t < 12 ? 1 : 0)) / 86400000;
+      // One chance per evening, shared by every visit and stable across midnight.
+      auroraNight = hash(evening, 161) < 0.1;
+      const w = madeUp(day, scene.month);
       scene.wx = w.wx;
       scene.temp = w.temp;
     }
@@ -1330,8 +1336,8 @@ export function mountScene() {
           R('#ffffff', W * 0.55 + f * 5 - i * 2, yW * 0.12 + f * 2 - i * 0.8);
         }
     }
-    // northern lights on clear, dark, cold-season nights
-    if (starA > 0.75 && (m > 8 || m < 3)) {
+    // Northern lights on a few clear nights, well after dusk.
+    if (auroraNight && starA > 0.75 && (m > 8 || m < 3) && (sc.t >= 20 || sc.t < 3)) {
       for (let x = Math.round(W * 0.38); x < W; x++) {
         const e = Math.sin((Math.PI * (x - W * 0.38)) / (W * 0.62)),
           ray = 0.55 + 0.45 * Math.sin(x * 0.7 + Math.sin(x * 0.13 + frame * 0.03) * 3);
@@ -1898,7 +1904,9 @@ export function mountScene() {
   /* a visitor's own setting lasts for the visit */
   try {
     const saved = JSON.parse(sessionStorage.getItem('tdh-scene') || 'null');
-    if (saved && typeof saved.t === 'number') {
+    if (saved?.holidayPreview) {
+      sessionStorage.removeItem('tdh-scene');
+    } else if (saved && typeof saved.t === 'number') {
       now();
       scene.live = false;
       Object.assign(scene, saved);

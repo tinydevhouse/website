@@ -91,11 +91,7 @@ const weathers = [
     <a class="skip-link" href="#main-content">Skip to content</a>
 
     <!-- The living scene sits behind everything. src/scripts/scene.ts paints it. -->
-    <div
-      class="scene"
-      id="scene"
-      data-about={withBase('/about/')}
-    >
+    <div class="scene" id="scene" data-about={withBase('/about/')}>
       <canvas id="cv" aria-hidden="true"></canvas>
     </div>
     <!-- Show the previous page's snapshot of the scene straight away, so the picture stays still
@@ -103,6 +99,8 @@ const weathers = [
     <script is:inline>
       (function () {
         try {
+          const settings = JSON.parse(sessionStorage.getItem('tdh-scene') || 'null');
+          if (settings?.holidayPreview) return;
           const shot = JSON.parse(sessionStorage.getItem('tdh-scene-shot') || 'null');
           const scene = document.getElementById('scene');
           if (
