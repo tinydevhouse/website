@@ -1909,7 +1909,7 @@ export function mountScene() {
       document.querySelector(`${nav} a[href="${box.dataset.about}"]`)?.click();
       return;
     }
-    if (!home || !guy.out || (!phone() && e.pointerType !== 'touch')) return;
+    if (!home || !guy.out) return;
     const [x, y] = point.map(Math.round);
     const path = guyPathTo(x, y);
     if (!path.length) return;
