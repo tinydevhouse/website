@@ -5,6 +5,7 @@ import '../styles/pages/search.css';
 import config from '../../astro-theme-config';
 import BaseHead from '../components/BaseHead.astro';
 import SearchIcon from '../components/SearchIcon.astro';
+import { holidayPreviews } from '../scripts/scene-holidays';
 import ImageLightbox from '../components/ImageLightbox.astro';
 import { SITE_DESCRIPTION } from '../consts';
 import { withBase, withoutBase } from '../utils/paths';
@@ -91,11 +92,7 @@ const weathers = [
     <a class="skip-link" href="#main-content">Skip to content</a>
 
     <!-- The living scene sits behind everything. src/scripts/scene.ts paints it. -->
-    <div
-      class="scene"
-      id="scene"
-      data-about={withBase('/about/')}
-    >
+    <div class="scene" id="scene" data-about={withBase('/about/')}>
       <canvas id="cv" aria-hidden="true"></canvas>
     </div>
     <!-- Show the previous page's snapshot of the scene straight away, so the picture stays still
@@ -180,6 +177,15 @@ const weathers = [
           ))
         }
       </div>
+      <label class="tdh-meta" for="pvHoliday">Holiday</label>
+      <select id="pvHoliday" class="ctl-holiday">
+        <option value="">Automatic</option>
+        {
+          Object.entries(holidayPreviews).map(([id, preview]) => (
+            <option value={id}>{preview.label}</option>
+          ))
+        }
+      </select>
       <button class="tdh-btn tdh-btn--quiet" id="pvLive" type="button" hidden>Reset</button>
     </div>
 

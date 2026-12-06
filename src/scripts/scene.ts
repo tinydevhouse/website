@@ -1,5 +1,6 @@
 /* eslint-disable */
 // @ts-nocheck
+import { drawHoliday, holidayAt, holidayPreviews } from './scene-holidays';
 /**
  * The living scene: the pixel-art picture behind every page, and the small control that lets a visitor
  * wind its clock and change its season and weather.
@@ -257,9 +258,11 @@ export function mountScene() {
     'autumn',
     'winter',
   ];
-  const scene = { live: true, t: 12, month: 11, wx: 'overcast', temp: 5 };
+  const scene = { live: true, t: 12, month: 11, wx: 'overcast', temp: 5, holidayPreview: null };
+  let scheduledHoliday = null;
   const clockFmt = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Berlin',
+    timeZone: 'Europe/Stockholm',
+    year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
     month: 'numeric',
@@ -272,7 +275,9 @@ export function mountScene() {
         get = (k) => +p.find((x) => x.type === k).value;
       scene.t = (get('hour') % 24) + get('minute') / 60;
       scene.month = get('month') - 1;
-      const w = madeUp(get('day'), scene.month);
+      const day = get('day');
+      scheduledHoliday = holidayAt(get('year'), scene.month, day, scene.t);
+      const w = madeUp(day, scene.month);
       scene.wx = w.wx;
       scene.temp = w.temp;
     }
@@ -337,6 +342,8 @@ export function mountScene() {
     terC = document.createElement('canvas'),
     fogRibbon = document.createElement('canvas');
   let fogRibbonColor = '';
+  let lastHoliday = null;
+  let holidayStartFrame = 0;
   let W = 0,
     H = 0,
     frame = 0,
@@ -1502,6 +1509,21 @@ export function mountScene() {
         }
       g.globalAlpha = 1;
     }
+    const holiday = sc.live ? scheduledHoliday : sc.holidayPreview;
+    if (holiday !== lastHoliday) {
+      lastHoliday = holiday;
+      holidayStartFrame = frame;
+    }
+    if (holiday) {
+      drawHoliday(
+        holiday,
+        R,
+        { width: W, height: H, horizon: yW, shore: fr, houseX: hx, grade: T },
+        g,
+        frame - holidayStartFrame + (holiday === 'christmas' ? 100 : 0),
+        calm
+      );
+    }
     // smoke whenever someone is up
     if (st.left || st.right || (sc.temp < 8 && !st.asleep)) {
       const sm = T('#eceef6');
@@ -1696,6 +1718,7 @@ export function mountScene() {
       if (el) el.textContent = v;
     };
     $('pvAP').textContent = d >= 0.5 ? 'Day' : 'Night';
+    $('pvHoliday').value = sc.holidayPreview ?? '';
     $('pvLive').hidden = sc.live;
     $('mock').dataset.custom = String(!sc.live);
     $('mock').innerHTML = d >= 0.5 ? SUN_I : MOON_I;
@@ -1704,7 +1727,13 @@ export function mountScene() {
       else
         sessionStorage.setItem(
           'tdh-scene',
-          JSON.stringify({ t: sc.t, month: sc.month, wx: sc.wx, temp: sc.temp })
+          JSON.stringify({
+            t: sc.t,
+            month: sc.month,
+            wx: sc.wx,
+            temp: sc.temp,
+            holidayPreview: sc.holidayPreview,
+          })
         );
     } catch (e) {}
     document
@@ -1723,8 +1752,18 @@ export function mountScene() {
     now();
     scene.live = false;
   };
-  $('pvLive').addEventListener('click', () => {
+  const resetScene = () => {
     scene.live = true;
+    scene.holidayPreview = null;
+    refresh();
+  };
+  $('pvLive').addEventListener('click', resetScene);
+  $('pvHoliday').addEventListener('change', (event) => {
+    const id = event.target.value;
+    if (!Object.hasOwn(holidayPreviews, id)) return resetScene();
+    const { month, t, wx, temp } = holidayPreviews[id];
+    Object.assign(scene, { month, t, wx, temp, live: false, holidayPreview: id });
+    lastHoliday = null;
     refresh();
   });
   /* the clock: an ordinary face you wind by dragging the hour hand around it. */
