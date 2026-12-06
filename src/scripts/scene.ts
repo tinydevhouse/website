@@ -329,6 +329,7 @@ export function mountScene() {
   const S = 3,
     NB = 16;
   const phone = () => matchMedia('(max-width: 760px)').matches;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const box = document.getElementById('scene'),
     cv = document.getElementById('cv'),
     g = cv.getContext('2d');
@@ -1067,11 +1068,13 @@ export function mountScene() {
     ty: 0,
     wait: 0,
     step: 0,
-    hold: 0,
+    resumeAt: 0,
     out: false,
     box: null,
   };
   const keys = new Set();
+  const wanderDelay = 3000;
+  let walkPath = [];
   function guyValid(x, y) {
     if (!stat) return false;
     const { fr, yW, hx, gy, frozen } = stat;
@@ -1084,6 +1087,48 @@ export function mountScene() {
   }
   const guyOnIce = () =>
     stat.frozen && guy.y < stat.fr[Math.max(0, Math.min(W - 1, Math.round(guy.x)))] + 3;
+  function guyPathTo(x, y) {
+    if (!guyValid(x, y)) return [];
+    const start = Math.round(guy.y) * W + Math.round(guy.x);
+    const target = y * W + x;
+    const queue = [start];
+    const previous = new Map([[start, start]]);
+    for (let i = 0; i < queue.length; i++) {
+      const cell = queue[i];
+      if (cell === target) {
+        const path = [];
+        for (let step = target; step !== start; step = previous.get(step)) {
+          path.push([step % W, Math.floor(step / W)]);
+        }
+        return path;
+      }
+      const cx = cell % W,
+        cy = Math.floor(cell / W);
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const next = (cy + dy) * W + cx + dx;
+          if (previous.has(next) || !guyValid(cx + dx, cy + dy)) continue;
+          if (dx && dy && !(guyValid(cx + dx, cy) && guyValid(cx, cy + dy))) continue;
+          previous.set(next, cell);
+          queue.push(next);
+        }
+      }
+    }
+    return [];
+  }
+  function guyMove(x, y) {
+    const dx = x - guy.x,
+      dy = y - guy.y;
+    guy.x = x;
+    guy.y = y;
+    if (Math.abs(dx) > 0.3) guy.dir = dx > 0 ? 1 : -1;
+    guy.face = Math.abs(dy) > Math.abs(dx) * 1.2 ? (dy > 0 ? 'f' : 'b') : 's';
+  }
+  function guyRest() {
+    walkPath = [];
+    guy.resumeAt = performance.now() + wanderDelay;
+    guy.wait = 0;
+  }
   function guyPick() {
     const { fr, yW, hx, frozen } = stat;
     for (let k = 0; k < 40; k++) {
@@ -1108,6 +1153,8 @@ export function mountScene() {
     if (!out) {
       guy.out = false;
       guy.x = -1;
+      walkPath = [];
+      guy.resumeAt = 0;
       return;
     }
     guy.out = true;
@@ -1123,9 +1170,24 @@ export function mountScene() {
       guyPick();
       guy.wait = 5;
     }
-    if (guy.hold > 0) {
-      guy.hold--;
+    if (keys.size) return;
+    if (walkPath.length) {
+      for (let i = 0; i < 2 && walkPath.length; i++) {
+        const [x, y] = walkPath.pop();
+        if (!guyValid(x, y)) {
+          guyRest();
+          return;
+        }
+        guyMove(x, y);
+      }
+      guy.step++;
+      if (!walkPath.length) guyRest();
       return;
+    }
+    if (guy.resumeAt) {
+      if (performance.now() < guy.resumeAt) return;
+      guy.resumeAt = 0;
+      guyPick();
     }
     if (guy.wait > 0) {
       if (!--guy.wait) guyPick();
@@ -1142,11 +1204,8 @@ export function mountScene() {
     const nx = guy.x + (dx / dist) * sp,
       ny = guy.y + (dy / dist) * sp;
     if (guyValid(nx, ny)) {
-      guy.x = nx;
-      guy.y = ny;
+      guyMove(nx, ny);
       guy.step++;
-      if (Math.abs(dx) > 0.3) guy.dir = dx > 0 ? 1 : -1;
-      guy.face = Math.abs(dy) > Math.abs(dx) * 1.2 ? (dy > 0 ? 'f' : 'b') : 's';
     } else guyPick();
   }
   function guyManual() {
@@ -1160,8 +1219,6 @@ export function mountScene() {
     if (vx) guy.dir = vx;
     guy.face = vx ? 's' : vy > 0 ? 'f' : 'b';
     guy.step += 0.4;
-    guy.hold = 40;
-    guy.wait = 0;
     draw(true);
   }
 
@@ -1172,6 +1229,7 @@ export function mountScene() {
     const nW = Math.ceil(w / S),
       nH = Math.ceil(h / S);
     if (nW !== W || nH !== H) {
+      walkPath = [];
       W = nW;
       H = nH;
       cv.width = W;
@@ -1456,7 +1514,7 @@ export function mountScene() {
       const cx = Math.round(guy.x),
         fy = Math.round(guy.y),
         ice = guyOnIce(),
-        walking = guy.hold > 0 ? keys.size > 0 : guy.wait === 0,
+        walking = keys.size > 0 || walkPath.length > 0 || (!guy.resumeAt && guy.wait === 0),
         dr = guy.dir;
       const f = !walking
         ? 0
@@ -1466,7 +1524,7 @@ export function mountScene() {
             : 1
           : Math.floor(guy.step / 1.6) & 3;
       const cold = season === 'winter',
-        busy = !walking && !ice && guy.hold <= 0 && season !== 'winter',
+        busy = !walking && !ice && !guy.resumeAt && season !== 'winter',
         face = busy ? 's' : guy.face;
       const C = (h) => css(T(h)),
         pal = {
@@ -1790,7 +1848,6 @@ export function mountScene() {
     }
   } catch (e) {}
   refresh();
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   setInterval(
     () => {
       if (document.hidden) return;
@@ -1820,6 +1877,7 @@ export function mountScene() {
       document.body.dataset.kind !== 'home'
     )
       return;
+    walkPath = [];
     keys.add(k);
     if (!guyTimer) guyTimer = setInterval(guyManual, 33);
   });
@@ -1829,25 +1887,44 @@ export function mountScene() {
     if (!keys.size && guyTimer) {
       clearInterval(guyTimer);
       guyTimer = 0;
+      if (guy.out) guyRest();
     }
   };
   addEventListener('keyup', (e) => guyStop(e.key.toLowerCase()));
   addEventListener('blur', () => guyStop());
-  const guyHit = (e) => {
-    if (!guy.box) return false;
-    const r = cv.getBoundingClientRect(),
-      x = (e.clientX - r.left) / S,
-      y = (e.clientY - r.top) / S,
-      b = guy.box;
+  const scenePoint = (e) => {
+    const r = cv.getBoundingClientRect();
+    return [(e.clientX - r.left) / S, (e.clientY - r.top) / S];
+  };
+  const guyHit = ([x, y]) => {
+    const b = guy.box;
+    if (!b) return false;
     return x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3];
   };
   box.addEventListener('click', (e) => {
-    if (!guyHit(e)) return;
-    const nav = document.body.dataset.kind === 'home' ? '.topnav' : '.tdh-tabs';
-    document.querySelector(`${nav} a[href="${box.dataset.about}"]`)?.click();
+    const point = scenePoint(e);
+    const home = document.body.dataset.kind === 'home';
+    if (guyHit(point)) {
+      const nav = home ? '.topnav' : '.tdh-tabs';
+      document.querySelector(`${nav} a[href="${box.dataset.about}"]`)?.click();
+      return;
+    }
+    if (!home || !guy.out || (!phone() && e.pointerType !== 'touch')) return;
+    const [x, y] = point.map(Math.round);
+    const path = guyPathTo(x, y);
+    if (!path.length) return;
+    if (calm) {
+      guyMove(x, y);
+      guyRest();
+    } else {
+      walkPath = path;
+      guy.resumeAt = 0;
+      guy.wait = 0;
+    }
+    draw(true);
   });
   box.addEventListener('mousemove', (e) => {
-    box.style.cursor = guyHit(e) ? 'pointer' : '';
+    box.style.cursor = guyHit(scenePoint(e)) ? 'pointer' : '';
   });
 
   /* Keep the picture still between pages: when this page is left, hand the next one a snapshot of the scene.
