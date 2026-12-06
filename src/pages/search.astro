@@ -1,5 +1,4 @@
 ---
-import '../styles/pages/search.css';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { withBase } from '../utils/paths';
 ---
@@ -21,11 +20,4 @@ import { withBase } from '../utils/paths';
       </noscript>
     </div>
   </main>
-
-  <script>
-    import { onReady } from '../scripts/mount';
-    import { mountSearchPage } from '../scripts/search-page';
-
-    onReady(mountSearchPage);
-  </script>
 </BaseLayout>

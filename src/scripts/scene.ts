@@ -1842,7 +1842,9 @@ export function mountScene() {
     return x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3];
   };
   box.addEventListener('click', (e) => {
-    if (guyHit(e) && box.dataset.about) location.href = box.dataset.about;
+    if (!guyHit(e)) return;
+    const nav = document.body.dataset.kind === 'home' ? '.topnav' : '.tdh-tabs';
+    document.querySelector(`${nav} a[href="${box.dataset.about}"]`)?.click();
   });
   box.addEventListener('mousemove', (e) => {
     box.style.cursor = guyHit(e) ? 'pointer' : '';
@@ -1871,16 +1873,15 @@ export function mountScene() {
   });
 
   /* keys: Escape closes the panel back to the picture, "/" opens search */
-  const home = box.dataset.home,
-    searchUrl = box.dataset.search;
   document.addEventListener('keydown', (e) => {
     if (e.defaultPrevented || document.querySelector('dialog[open]')) return;
     const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName ?? '');
-    if (e.key === 'Escape' && document.body.dataset.kind === 'page' && !typing && home)
-      location.href = home;
-    else if (e.key === '/' && !typing && searchUrl && !e.ctrlKey && !e.metaKey) {
+    const home = document.body.dataset.kind === 'home';
+    if (e.key === 'Escape' && !home && !typing)
+      document.querySelector('.tdh-tabs a[aria-label="Close"]')?.click();
+    else if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
-      location.href = searchUrl;
+      document.querySelector(`${home ? '.topnav' : '.tdh-tabs'} a[aria-label="Search"]`)?.click();
     }
   });
 }

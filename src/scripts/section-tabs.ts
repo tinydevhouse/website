@@ -1,11 +1,13 @@
 import { mountDitherPortraits } from './dither-portrait';
 import { mountImageLightbox } from './image-lightbox';
+import { mountSearchPage } from './search-page';
 
 const pageMetadata = [
   'title',
   'link[rel="canonical"]',
   'meta[name="title"]',
   'meta[name="description"]',
+  'meta[name="robots"]',
   'meta[property^="og:"]',
   'meta[name^="twitter:"]',
 ].join(',');
@@ -13,20 +15,26 @@ const pageMetadata = [
 const route = (url: URL) => url.pathname.replace(/\/$/, '');
 
 export function mountSectionTabs() {
-  const scroller = document.querySelector<HTMLElement>('#scroller[data-section-index]');
+  const scroller = document.querySelector<HTMLElement>('#scroller');
   const tabs = document.querySelector<HTMLElement>('.tdh-tabs');
-  if (!scroller || !tabs) return;
+  const close = tabs?.querySelector<HTMLAnchorElement>('a[aria-label="Close"]');
+  if (!scroller || !tabs || !close) return;
+  if (document.body.dataset.kind !== 'home' && !scroller.hasAttribute('data-section-index')) return;
 
-  const links = Array.from(tabs.querySelectorAll<HTMLAnchorElement>('.tdh-tab'));
-  const sections = new Set(links.map((link) => route(new URL(link.href))));
+  const links = Array.from(
+    tabs.querySelectorAll<HTMLAnchorElement>('.tdh-tab, a[aria-label="Search"]')
+  );
+  const home = route(new URL(close.href));
+  const sections = new Set([home, ...links.map((link) => route(new URL(link.href)))]);
   const pages = new Map<string, Document>();
   const scrollPositions = new Map<string, number>();
   let current = route(new URL(location.href));
   let content = new AbortController();
   let navigation: AbortController | undefined;
   mountDitherPortraits(scroller, content.signal);
+  mountSearchPage();
 
-  async function show(url: URL, fromHistory: boolean, moveFocus = false) {
+  const show = async (url: URL, fromHistory: boolean, moveFocus = false) => {
     navigation?.abort();
     const target = route(url);
     if (target === current) return;
@@ -43,15 +51,18 @@ export function mountSectionTabs() {
       if (request.signal.aborted) return;
 
       const main = page.querySelector('#scroller[data-section-index] > main');
-      if (!main) throw new Error('Section content missing');
+      const isHome = target === home && page.body.dataset.kind === 'home';
+      if (!main && !isHome) throw new Error('Section content missing');
       pages.set(target, page);
-      scrollPositions.set(current, scroller!.scrollTop);
+      scrollPositions.set(current, scroller.scrollTop);
+      const openingPanel = current === home;
       if (!fromHistory) history.pushState(null, '', url);
 
       content.abort();
       content = new AbortController();
-      scroller!.replaceChildren(document.importNode(main, true));
-      scroller!.scrollTop = fromHistory ? (scrollPositions.get(target) ?? 0) : 0;
+      scroller.replaceChildren(...(main ? [document.importNode(main, true)] : []));
+      document.body.dataset.kind = isHome ? 'home' : 'page';
+      scroller.scrollTop = fromHistory ? (scrollPositions.get(target) ?? 0) : 0;
       current = target;
 
       document.head.querySelectorAll(pageMetadata).forEach((tag) => tag.remove());
@@ -63,9 +74,12 @@ export function mountSectionTabs() {
         else link.removeAttribute('aria-current');
       }
       mountImageLightbox();
-      mountDitherPortraits(scroller!, content.signal);
-      if (moveFocus) {
-        const heading = scroller!.querySelector('h1');
+      mountDitherPortraits(scroller, content.signal);
+      mountSearchPage();
+      if (moveFocus || openingPanel || isHome) {
+        const heading = isHome
+          ? document.querySelector<HTMLElement>('.wordmark')
+          : scroller.querySelector('h1');
         if (heading) {
           heading.tabIndex = -1;
           heading.focus({ preventScroll: true });
@@ -77,9 +91,10 @@ export function mountSectionTabs() {
         else location.assign(url);
       }
     }
-  }
+  };
 
-  for (const link of links) {
+  const homeLinks = document.querySelectorAll<HTMLAnchorElement>('.topnav a');
+  for (const link of [...links, ...homeLinks, close]) {
     link.addEventListener('click', (event) => {
       if (
         event.defaultPrevented ||

@@ -564,6 +564,7 @@ body {
   inset: 0;
   background: var(--veil);
 }
+body[data-kind='home'] .skip-link,
 body[data-kind='home'] .veil,
 body[data-kind='home'] .menu,
 body[data-kind='page'] .hud {

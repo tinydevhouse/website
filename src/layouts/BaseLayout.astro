@@ -1,6 +1,7 @@
 ---
 import type { ImageMetadata } from 'astro';
 import '../styles/pages/about.css';
+import '../styles/pages/search.css';
 import config from '../../astro-theme-config';
 import BaseHead from '../components/BaseHead.astro';
 import SearchIcon from '../components/SearchIcon.astro';
@@ -47,9 +48,9 @@ const htmlLang = lang ?? config.site.lang;
 const sections = config.nav;
 const path = withoutBase(Astro.url.pathname).replace(/\/$/, '') || '/';
 const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`);
-const isSectionIndex = sections.some(({ href }) => href === path);
+const isSectionIndex = sections.some(({ href }) => href === path) || path === '/search';
 const sectionHref = (href: string) => withBase(`${href.replace(/\/$/, '')}/`);
-const searchHref = withBase('/search');
+const searchHref = withBase('/search/');
 const homeHref = withBase('/');
 
 const seasons = [
@@ -87,21 +88,13 @@ const weathers = [
     <slot name="head" />
   </head>
   <body class:list={['tdh', bodyClass]} data-kind={home ? 'home' : 'page'}>
-    {
-      !home && (
-        <a class="skip-link" href="#main-content">
-          Skip to content
-        </a>
-      )
-    }
+    <a class="skip-link" href="#main-content">Skip to content</a>
 
     <!-- The living scene sits behind everything. src/scripts/scene.ts paints it. -->
     <div
       class="scene"
       id="scene"
-      data-home={homeHref}
-      data-about={withBase('/about')}
-      data-search={searchHref}
+      data-about={withBase('/about/')}
     >
       <canvas id="cv" aria-hidden="true"></canvas>
     </div>
@@ -132,15 +125,7 @@ const weathers = [
 
     <!-- Home: the name on the sky, a row of slots, one speech bubble, and the scene control.
          These carry the `hud` class and are hidden on every other page. -->
-    {
-      home ? (
-        <h1 class="wordmark hud">
-          Tiny Dev
-          <br />
-          House
-        </h1>
-      ) : null
-    }
+    <h1 class="wordmark hud">Tiny Dev<br />House</h1>
     <nav class="tdh-slots topnav hud" aria-label="Site">
       {
         sections.map((item) => (

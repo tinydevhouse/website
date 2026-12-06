@@ -48,7 +48,10 @@ async function loadPagefindUi() {
     script.src = withBase('/pagefind/pagefind-ui.js');
     script.dataset.pagefindUi = 'true';
     script.onload = () => resolve();
-    script.onerror = reject;
+    script.onerror = () => {
+      script.remove();
+      reject(new Error('Pagefind UI failed to load'));
+    };
     document.head.append(script);
   });
 }
@@ -59,6 +62,7 @@ async function initSearchPage() {
   el.dataset.pagefindReady = 'true';
   try {
     await loadPagefindUi();
+    if (!el.isConnected) return;
     if (!window.PagefindUI) throw new Error('Pagefind UI failed to load');
     el.replaceChildren();
     new window.PagefindUI({
