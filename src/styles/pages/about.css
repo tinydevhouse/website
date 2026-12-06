@@ -1,0 +1,181 @@
+.about-page {
+  /* small green label that names a part of the page */
+  .section-label {
+    margin: 0;
+    color: var(--link);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 24px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .about-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 264px;
+    gap: var(--space-12);
+    align-items: start;
+  }
+
+  .about-intro {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  /* the person: portrait, name, one line, then the small details */
+  .profile {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  .profile-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    margin: 0;
+    overflow: hidden;
+    background: var(--paper-sunk);
+  }
+
+  .profile-media img,
+  .profile-media canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .profile-media canvas {
+    position: absolute;
+    inset: 0;
+    image-rendering: pixelated;
+    opacity: 0;
+  }
+
+  .profile-media[data-dither-portrait] img {
+    opacity: 0;
+  }
+
+  .profile-media[data-dither-ready='true'] canvas,
+  .profile-media[data-dither-failed='true'] img {
+    opacity: 1;
+  }
+
+  .profile-summary {
+    padding-top: var(--space-4);
+    border-top: var(--line) solid var(--rule);
+  }
+
+  .profile-role {
+    margin: var(--space-1) 0 0;
+    color: var(--ink-soft);
+    font-size: 15px;
+    line-height: 24px;
+  }
+
+  .profile-meta {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: 0;
+    font-size: 13px;
+    line-height: 21px;
+  }
+
+  .profile-meta > div {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: var(--space-3);
+  }
+
+  .profile-meta dt {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .profile-meta dd {
+    margin: 0;
+    color: var(--ink-soft);
+  }
+
+  .profile-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+  }
+
+  .profile-links a {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration-thickness: 2px;
+    text-underline-offset: var(--line);
+  }
+
+  .profile-links a:hover {
+    color: var(--link);
+  }
+
+  /* a label on the left, what it names on the right */
+  .about-section {
+    display: grid;
+    grid-template-columns: 132px minmax(0, 1fr);
+    gap: var(--space-8);
+    padding-top: var(--space-12);
+    border-top: var(--line) dotted var(--rule);
+  }
+
+  /* the first heading lines up with its label */
+  .about-section .prose > :first-child {
+    margin-top: 0;
+  }
+
+  .principles-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: principle;
+  }
+
+  .principles-list li {
+    position: relative;
+    padding-left: var(--space-8);
+    counter-increment: principle;
+  }
+
+  .principles-list li::before {
+    position: absolute;
+    top: var(--space-1);
+    left: 0;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 24px;
+    content: counter(principle);
+  }
+
+  .principles-list p {
+    margin: var(--space-2) 0 0;
+    color: var(--ink-soft);
+  }
+
+  @media (max-width: 760px) {
+    .about-hero,
+    .about-section {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .about-section {
+      gap: var(--space-4);
+    }
+
+    .profile-media {
+      max-width: 264px;
+    }
+  }
+}

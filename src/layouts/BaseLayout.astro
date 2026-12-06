@@ -1,5 +1,6 @@
 ---
 import type { ImageMetadata } from 'astro';
+import '../styles/pages/about.css';
 import config from '../../astro-theme-config';
 import BaseHead from '../components/BaseHead.astro';
 import SearchIcon from '../components/SearchIcon.astro';
@@ -46,6 +47,8 @@ const htmlLang = lang ?? config.site.lang;
 const sections = config.nav;
 const path = withoutBase(Astro.url.pathname).replace(/\/$/, '') || '/';
 const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`);
+const isSectionIndex = sections.some(({ href }) => href === path);
+const sectionHref = (href: string) => withBase(`${href.replace(/\/$/, '')}/`);
 const searchHref = withBase('/search');
 const homeHref = withBase('/');
 
@@ -141,7 +144,7 @@ const weathers = [
     <nav class="tdh-slots topnav hud" aria-label="Site">
       {
         sections.map((item) => (
-          <a class="tdh-plate tdh-slot" href={withBase(item.href)}>
+          <a class="tdh-plate tdh-slot" href={sectionHref(item.href)}>
             {item.label}
           </a>
         ))
@@ -203,7 +206,7 @@ const weathers = [
             sections.map((item) => (
               <a
                 class="tdh-tab"
-                href={withBase(item.href)}
+                href={sectionHref(item.href)}
                 aria-current={isCurrent(item.href) ? 'page' : undefined}
               >
                 {item.label}
@@ -220,7 +223,7 @@ const weathers = [
             <a class="tdh-btn tdh-btn--quiet tdh-btn--icon" href={homeHref} aria-label="Close">×</a>
           </span>
         </nav>
-        <div class="tdh-frame__in" id="scroller">
+        <div class="tdh-frame__in" id="scroller" data-section-index={isSectionIndex || undefined}>
           <slot />
         </div>
       </div>
@@ -231,9 +234,11 @@ const weathers = [
       import { onReady } from '../scripts/mount';
       import { mountBetaSignup } from '../scripts/beta-signup';
       import { mountScene } from '../scripts/scene';
+      import { mountSectionTabs } from '../scripts/section-tabs';
       import { mountSkipLinkFocus } from '../scripts/skip-link';
 
       onReady(mountScene);
+      onReady(mountSectionTabs);
       onReady(mountBetaSignup);
       onReady(mountSkipLinkFocus);
     </script>

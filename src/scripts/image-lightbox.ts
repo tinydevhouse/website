@@ -1,7 +1,8 @@
+const previousFocus = new WeakMap<HTMLDialogElement, HTMLElement>();
+
 export function mountImageLightbox() {
   const dialog = document.getElementById('lightbox');
-  if (!(dialog instanceof HTMLDialogElement) || dialog.dataset.lightboxReady === 'true') return;
-  dialog.dataset.lightboxReady = 'true';
+  if (!(dialog instanceof HTMLDialogElement)) return;
 
   const lightboxImg = document.getElementById('lightbox-img');
   const lightboxCap = document.getElementById('lightbox-caption');
@@ -15,12 +16,13 @@ export function mountImageLightbox() {
     return;
   }
 
-  let previousFocus: Element | null = null;
+  const bindDialog = dialog.dataset.lightboxReady !== 'true';
+  dialog.dataset.lightboxReady = 'true';
 
   const restorePage = () => {
     document.body.style.overflow = '';
-    if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
-    previousFocus = null;
+    previousFocus.get(dialog)?.focus({ preventScroll: true });
+    previousFocus.delete(dialog);
   };
 
   const closeLightbox = () => {
@@ -28,7 +30,9 @@ export function mountImageLightbox() {
   };
 
   const openLightbox = (src: string, alt: string, caption: string) => {
-    previousFocus = document.activeElement;
+    if (document.activeElement instanceof HTMLElement) {
+      previousFocus.set(dialog, document.activeElement);
+    }
     lightboxImg.src = src;
     lightboxImg.alt = alt;
     lightboxCap.textContent = caption;
@@ -69,6 +73,7 @@ export function mountImageLightbox() {
     });
   });
 
+  if (!bindDialog) return;
   closeBtn.addEventListener('click', closeLightbox);
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) closeLightbox();

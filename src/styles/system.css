@@ -532,26 +532,6 @@
 /* ============================================================
    The living scene, the home screen on top of it, and the panel that pages open in.
    ============================================================ */
-/* Keep the outgoing page visible until the next document can paint. No fade or
-   movement: the pixel scene should appear continuous between pages. */
-@view-transition {
-  navigation: auto;
-}
-
-::view-transition-group(root),
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-}
-
-::view-transition-old(root) {
-  display: none;
-}
-
-::view-transition-new(root) {
-  mix-blend-mode: normal;
-}
-
 :root {
   --gl: max(18px, env(safe-area-inset-left, 0px));
   --gr: max(18px, env(safe-area-inset-right, 0px));

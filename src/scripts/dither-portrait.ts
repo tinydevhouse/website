@@ -30,7 +30,7 @@ const parseColor = (value: string) => {
   return channels.slice(0, 3);
 };
 
-const drawPortrait = (figure: Element) => {
+const drawPortrait = (figure: Element, signal: AbortSignal) => {
   const image = figure.querySelector('img');
   const canvas = figure.querySelector('canvas');
 
@@ -91,18 +91,20 @@ const drawPortrait = (figure: Element) => {
   if (image.complete) {
     paint();
   } else {
-    image.addEventListener('load', paint, { once: true });
+    image.addEventListener('load', paint, { once: true, signal });
   }
 
-  window.addEventListener('resize', paint);
+  window.addEventListener('resize', paint, { signal });
 
   // The colours follow the scene's time of day, so repaint when the tone changes.
-  new MutationObserver(paint).observe(document.documentElement, {
+  const toneObserver = new MutationObserver(paint);
+  toneObserver.observe(document.documentElement, {
     attributes: true,
     attributeFilter: ['data-tone'],
   });
+  signal.addEventListener('abort', () => toneObserver.disconnect(), { once: true });
 };
 
-export function mountDitherPortraits() {
-  document.querySelectorAll('[data-dither-portrait]').forEach(drawPortrait);
+export function mountDitherPortraits(root: ParentNode, signal: AbortSignal) {
+  root.querySelectorAll('[data-dither-portrait]').forEach((figure) => drawPortrait(figure, signal));
 }
