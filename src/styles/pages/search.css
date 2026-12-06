@@ -104,6 +104,15 @@
   font-synthesis: none;
 }
 
+/* headings inside a page sit flush under its title, with no arrow in front */
+#search .pagefind-ui__result-nested {
+  padding-left: 0;
+}
+
+#search .pagefind-ui__result-nested .pagefind-ui__result-link::before {
+  content: none;
+}
+
 #search .pagefind-ui__result-nested .pagefind-ui__result-title {
   font-family: var(--font-read);
   font-size: 18px;
@@ -124,11 +133,11 @@
   line-height: 27px;
 }
 
-/* the matched words: a soft tint of the accent, never the browser's yellow */
+/* the matched words: the theme's own green, solid, with the text colour that goes on it */
 #search mark {
   padding: 0 2px;
-  background: color-mix(in srgb, var(--green) 30%, transparent);
-  color: var(--ink);
+  background: var(--green);
+  color: var(--on-green);
 }
 
 #search .pagefind-ui__button {
