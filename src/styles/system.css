@@ -746,10 +746,6 @@ body[data-kind='page'] .hud {
   right: var(--gr);
   width: 294px;
   max-width: calc(100vw - 36px);
-  max-height: calc(
-    100dvh - 102px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
-  );
-  overflow: auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
@@ -760,16 +756,6 @@ body[data-kind='page'] .hud {
 }
 .ctl .tdh-meta:first-child {
   margin-top: 0;
-}
-.ctl-holiday {
-  flex: none;
-  min-height: 36px;
-  padding: 0 var(--space-2);
-  background: var(--slate-deep);
-  border: var(--line) solid var(--outline);
-  border-radius: 0;
-  color: var(--ink);
-  font: 500 14px var(--font-mono);
 }
 .clock-row {
   display: flex;
