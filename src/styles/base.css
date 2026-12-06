@@ -61,10 +61,6 @@ html[data-smooth-scroll='true'] {
   scroll-behavior: smooth;
 }
 
-html.fonts-loading body {
-  opacity: 0;
-}
-
 body {
   font-family: var(--font-sans);
   font-size: var(--text-body);

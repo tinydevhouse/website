@@ -1,0 +1,22 @@
+---
+// Render at build time so the icon and its space exist before JavaScript runs.
+const rows = [
+  '.xxxx....',
+  'xx..xx...',
+  'x....x...',
+  'x....x...',
+  'xx..xx...',
+  '.xxxxx...',
+  '.....xxx.',
+  '......xxx',
+  '.......xx',
+];
+---
+
+<svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true" focusable="false">
+  {
+    rows.map((row, y) =>
+      [...row].map((cell, x) => cell === 'x' && <rect x={x} y={y} width="1.02" height="1.02" />)
+    )
+  }
+</svg>

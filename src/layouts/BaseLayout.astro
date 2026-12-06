@@ -2,6 +2,7 @@
 import type { ImageMetadata } from 'astro';
 import config from '../../astro-theme-config';
 import BaseHead from '../components/BaseHead.astro';
+import SearchIcon from '../components/SearchIcon.astro';
 import ImageLightbox from '../components/ImageLightbox.astro';
 import { SITE_DESCRIPTION } from '../consts';
 import { withBase, withoutBase } from '../utils/paths';
@@ -145,7 +146,7 @@ const weathers = [
           </a>
         ))
       }
-      <a class="tdh-plate tdh-slot ico" href={searchHref} aria-label="Search"></a>
+      <a class="tdh-plate tdh-slot ico" href={searchHref} aria-label="Search"><SearchIcon /></a>
       <button
         class="tdh-plate tdh-slot"
         id="mock"
@@ -214,7 +215,8 @@ const weathers = [
               class="tdh-btn tdh-btn--quiet tdh-btn--icon ico"
               href={searchHref}
               aria-label="Search"
-              aria-current={isCurrent('/search') ? 'page' : undefined}></a>
+              aria-current={isCurrent('/search') ? 'page' : undefined}><SearchIcon /></a
+            >
             <a class="tdh-btn tdh-btn--quiet tdh-btn--icon" href={homeHref} aria-label="Close">×</a>
           </span>
         </nav>

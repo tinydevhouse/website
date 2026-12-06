@@ -20,20 +20,6 @@ export function mountScene() {
   /* pixel icons, drawn cell by cell on 9 by 9 grids: 27px (3px cells) on the scene, 18px (2px cells) inside the panel */
   const pxIcon = (rows, cls) =>
     `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${rows.map((r, y) => [...r].map((ch, x) => (ch === '.' ? '' : `<rect${cls ? ` class="${cls[ch]}"` : ''} x="${x}" y="${y}" width="1.02" height="1.02"/>`)).join('')).join('')}</svg>`;
-  const LENS = pxIcon([
-    '.xxxx....',
-    'xx..xx...',
-    'x....x...',
-    'x....x...',
-    'xx..xx...',
-    '.xxxxx...',
-    '.....xxx.',
-    '......xxx',
-    '.......xx',
-  ]);
-  document.querySelectorAll('.ico').forEach((el) => {
-    el.innerHTML = LENS;
-  });
   /* icons for the scene control, 7 by 7 cells. A season is the same tree in four states; weather is sky things. */
   const SUN_I = pxIcon([
     '....x....',

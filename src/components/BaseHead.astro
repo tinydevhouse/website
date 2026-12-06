@@ -98,11 +98,6 @@ const websiteJsonLd =
      (notch, home indicator) instead of leaving a system-coloured band around it.
      Layout compensates with env(safe-area-inset-*) in base.css and the footer. -->
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-<style is:inline>
-  html {
-    scrollbar-gutter: stable;
-  }
-</style>
 
 <!-- Tone init — runs early so the first paint already wears the right Catppuccin flavour.
      The tone follows the living scene's time of day (or the visitor's own setting for this visit);
@@ -168,13 +163,6 @@ const websiteJsonLd =
     // embeds such as comments only know light and dark
     el.setAttribute('data-theme', tone === 'day' ? 'latte' : 'mocha');
     el.classList.add('no-transitions');
-    try {
-      if (sessionStorage.getItem('tdh-fonts-ready') !== 'true') {
-        el.classList.add('fonts-loading');
-      }
-    } catch {
-      el.classList.add('fonts-loading');
-    }
     requestAnimationFrame(function () {
       requestAnimationFrame(function () {
         el.classList.remove('no-transitions');
@@ -187,31 +175,6 @@ const websiteJsonLd =
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="preload" href={fontStylesheetHref} as="style" />
 <link href={fontStylesheetHref} rel="stylesheet" />
-<script is:inline>
-  (function () {
-    const el = document.documentElement;
-    const reveal = function () {
-      el.classList.remove('fonts-loading');
-      try {
-        sessionStorage.setItem('tdh-fonts-ready', 'true');
-      } catch {}
-    };
-
-    if (!el.classList.contains('fonts-loading')) return;
-
-    if (document.fonts && document.fonts.ready) {
-      Promise.race([
-        document.fonts.ready,
-        new Promise(function (resolve) {
-          setTimeout(resolve, 900);
-        }),
-      ]).then(reveal, reveal);
-    } else {
-      window.addEventListener('load', reveal, { once: true });
-      setTimeout(reveal, 900);
-    }
-  })();
-</script>
 <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} sizes="any" />
 <link rel="icon" type="image/png" href={withBase('/favicon-32x32.png')} sizes="32x32" />
 <link rel="icon" type="image/png" href={withBase('/favicon-16x16.png')} sizes="16x16" />
