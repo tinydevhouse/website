@@ -2,10 +2,9 @@
 import type { ImageMetadata } from 'astro';
 import config from '../../astro-theme-config';
 import BaseHead from '../components/BaseHead.astro';
-import Footer from '../components/Footer.astro';
-import Header from '../components/Header.astro';
 import ImageLightbox from '../components/ImageLightbox.astro';
-import SearchPalette from '../components/SearchPalette.astro';
+import { SITE_DESCRIPTION } from '../consts';
+import { withBase, withoutBase } from '../utils/paths';
 
 interface Props {
   title: string;
@@ -21,6 +20,8 @@ interface Props {
   lang?: string;
   locale?: string;
   bodyClass?: string;
+  /** The home screen: just the living scene with the name, the slots and the speech bubble. */
+  home?: boolean;
 }
 
 const {
@@ -37,8 +38,30 @@ const {
   lang,
   locale,
   bodyClass,
+  home = false,
 } = Astro.props;
 const htmlLang = lang ?? config.site.lang;
+
+const sections = config.nav;
+const path = withoutBase(Astro.url.pathname).replace(/\/$/, '') || '/';
+const isCurrent = (href: string) => path === href || path.startsWith(`${href}/`);
+const searchHref = withBase('/search');
+const homeHref = withBase('/');
+
+const seasons = [
+  { month: 0, id: 'winter', label: 'Winter' },
+  { month: 3, id: 'spring', label: 'Spring' },
+  { month: 6, id: 'summer', label: 'Summer' },
+  { month: 9, id: 'autumn', label: 'Autumn' },
+];
+const weathers = [
+  { id: 'clear', label: 'Clear' },
+  { id: 'partly', label: 'Some cloud' },
+  { id: 'overcast', label: 'Overcast' },
+  { id: 'rain', label: 'Rain' },
+  { id: 'snow', label: 'Snow' },
+  { id: 'fog', label: 'Fog' },
+];
 ---
 
 <!doctype html>
@@ -59,17 +82,133 @@ const htmlLang = lang ?? config.site.lang;
     />
     <slot name="head" />
   </head>
-  <body class={bodyClass}>
-    <Header />
-    <SearchPalette />
-    <slot />
-    <Footer />
+  <body class:list={['tdh', bodyClass]} data-kind={home ? 'home' : 'page'}>
+    {
+      !home && (
+        <a class="skip-link" href="#main-content">
+          Skip to content
+        </a>
+      )
+    }
+
+    <!-- The living scene sits behind everything. src/scripts/scene.ts paints it. -->
+    <div
+      class="scene"
+      id="scene"
+      data-home={homeHref}
+      data-about={withBase('/about')}
+      data-search={searchHref}
+    >
+      <canvas id="cv" aria-hidden="true"></canvas>
+    </div>
+    <div class="veil"></div>
+
+    <!-- Home: the name on the sky, a row of slots, one speech bubble, and the scene control.
+         These carry the `hud` class and are hidden on every other page. -->
+    {
+      home ? (
+        <h1 class="wordmark hud">
+          Tiny Dev
+          <br />
+          House
+        </h1>
+      ) : null
+    }
+    <nav class="tdh-slots topnav hud" aria-label="Site">
+      {
+        sections.map((item) => (
+          <a class="tdh-plate tdh-slot" href={withBase(item.href)}>
+            {item.label}
+          </a>
+        ))
+      }
+      <a class="tdh-plate tdh-slot ico" href={searchHref} aria-label="Search"></a>
+      <button
+        class="tdh-plate tdh-slot"
+        id="mock"
+        type="button"
+        aria-label="Time, season and weather"
+        aria-expanded="false"></button>
+    </nav>
+    <p class="tdh-plate bubble hud" id="bubble">{SITE_DESCRIPTION}</p>
+    <div class="tdh-plate ctl hud" id="preview" hidden>
+      <p class="tdh-meta">Time</p>
+      <div class="clock-row">
+        <canvas id="dial" width="33" height="33" role="slider" tabindex="0" aria-label="Time of day"
+        ></canvas>
+        <button type="button" class="ampm" id="pvAP" aria-label="Switch between day and night">
+          Day
+        </button>
+      </div>
+      <p class="tdh-meta">Season</p>
+      <div class="ctl-row" role="group" aria-label="Season" id="pvSeason">
+        {
+          seasons.map((s) => (
+            <button
+              type="button"
+              data-month={s.month}
+              data-ico={s.id}
+              aria-label={s.label}
+              title={s.label}
+            />
+          ))
+        }
+      </div>
+      <p class="tdh-meta">Weather</p>
+      <div class="ctl-row" role="group" aria-label="Weather" id="pvWx">
+        {
+          weathers.map((w) => (
+            <button
+              type="button"
+              data-wx={w.id}
+              data-ico={w.id}
+              aria-label={w.label}
+              title={w.label}
+            />
+          ))
+        }
+      </div>
+      <button class="tdh-btn tdh-btn--quiet" id="pvLive" type="button" hidden>Reset</button>
+    </div>
+
+    <!-- Every other page opens in the one tabbed panel over the dimmed scene. It scrolls inside itself. -->
+    <div class="menu">
+      <div class="tdh-frame">
+        <nav class="tdh-tabs" aria-label="Sections">
+          {
+            sections.map((item) => (
+              <a
+                class="tdh-tab"
+                href={withBase(item.href)}
+                aria-current={isCurrent(item.href) ? 'page' : undefined}
+              >
+                {item.label}
+              </a>
+            ))
+          }
+          <span class="tdh-tabs__end">
+            <a
+              class="tdh-btn tdh-btn--quiet tdh-btn--icon ico"
+              href={searchHref}
+              aria-label="Search"
+              aria-current={isCurrent('/search') ? 'page' : undefined}></a>
+            <a class="tdh-btn tdh-btn--quiet tdh-btn--icon" href={homeHref} aria-label="Close">×</a>
+          </span>
+        </nav>
+        <div class="tdh-frame__in" id="scroller">
+          <slot />
+        </div>
+      </div>
+    </div>
+
     <ImageLightbox />
     <script>
       import { onReady } from '../scripts/mount';
       import { mountBetaSignup } from '../scripts/beta-signup';
+      import { mountScene } from '../scripts/scene';
       import { mountSkipLinkFocus } from '../scripts/skip-link';
 
+      onReady(mountScene);
       onReady(mountBetaSignup);
       onReady(mountSkipLinkFocus);
     </script>

@@ -1,5 +1,4 @@
 ---
-import '../styles/pages/not-found.css';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { withBase } from '../utils/paths';
 ---
@@ -11,15 +10,13 @@ import { withBase } from '../utils/paths';
   canonicalUrl={withBase('/404.html')}
   pageUrl={withBase('/404.html')}
 >
-  <main class="not-found-main page-shell" id="main-content">
-    <div class="not-found-inner">
-      <p class="not-found-code">404</p>
-      <h1 class="not-found-title">Page not found</h1>
-      <p class="not-found-desc">The URL may be wrong, or the page may have been removed.</p>
-      <div class="not-found-actions">
-        <a href={withBase('/')} class="btn btn-primary">Home</a>
-        <a href={withBase('/blog')} class="btn btn-secondary">All posts</a>
-      </div>
+  <main id="main-content" class="tdh-content">
+    <div>
+      <h1 class="tdh-title">Page not found</h1>
+      <p class="tdh-lede" style="margin-top: var(--space-4)">
+        The address may be wrong, or the page may have been removed.
+      </p>
     </div>
+    <a class="tdh-btn" href={withBase('/')}>Back to the house</a>
   </main>
 </BaseLayout>

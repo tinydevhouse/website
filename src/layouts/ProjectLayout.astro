@@ -1,5 +1,4 @@
 ---
-import '../styles/layouts/blog-post.css';
 import type { CollectionEntry } from 'astro:content';
 import FormattedDate from '../components/FormattedDate.astro';
 import BaseLayout from './BaseLayout.astro';
@@ -54,58 +53,34 @@ const jsonLd = serializeScriptJson({
     <script is:inline type="application/ld+json" set:html={jsonLd} />
   </Fragment>
 
-  <main id="main-content" class="post-main project-main page-shell">
+  <main id="main-content" class="tdh-content">
     <article data-pagefind-body>
-      <a href={projectsBase} class="back-link">← All Projects</a>
+      <a href={projectsBase} class="tdh-meta back">← Projects</a>
 
-      <header class="post-header">
-        <div class="post-accent"></div>
-        <div class="project-heading">
-          <h1 class="post-title" data-pagefind-meta="title">{title}</h1>
-          <span class="project-status">{statusLabel}</span>
+      <header class="post-head">
+        <h1 class="tdh-title" data-pagefind-meta="title">{title}</h1>
+        <div class="tdh-meta" data-pagefind-ignore="all">
+          <span class="tdh-chip">{statusLabel}</span>
+          {stack.length > 0 && <span>{stack.join(' · ')}</span>}
         </div>
-        {description && <p class="post-description">{description}</p>}
+        {description && <p class="tdh-lede">{description}</p>}
         {
-          (stack.length > 0 || demoUrl || repoUrl) && (
-            <div class="project-summary" data-pagefind-ignore="all">
-              {stack.length > 0 && (
-                <ul class="project-stack index-tags" aria-label="Project stack">
-                  {stack.map((item) => (
-                    <li class="index-tag">{item}</li>
-                  ))}
-                </ul>
+          (demoUrl || repoUrl) && (
+            <div class="post-links" data-pagefind-ignore="all">
+              {demoUrl && (
+                <a class="tdh-btn" href={demoUrl} target="_blank" rel="noopener">
+                  Demo ↗
+                </a>
               )}
-              <div class="project-links">
-                {demoUrl && (
-                  <a href={demoUrl} target="_blank" rel="noopener">
-                    Demo ↗
-                  </a>
-                )}
-                {repoUrl && (
-                  <a href={repoUrl} target="_blank" rel="noopener">
-                    Source ↗
-                  </a>
-                )}
-              </div>
+              {repoUrl && (
+                <a class="tdh-btn tdh-btn--quiet" href={repoUrl} target="_blank" rel="noopener">
+                  Source ↗
+                </a>
+              )}
             </div>
           )
         }
-        <p class="post-meta project-dates">
-          <FormattedDate class="meta-date" date={pubDate} />
-          {
-            updatedDate && (
-              <>
-                <span class="dot">·</span>
-                <span class="meta-updated">
-                  Updated <FormattedDate date={updatedDate} />
-                </span>
-              </>
-            )
-          }
-        </p>
       </header>
-
-      <div class="post-divider"></div>
 
       <div class="prose" id="prose-content">
         <slot />
@@ -113,136 +88,23 @@ const jsonLd = serializeScriptJson({
 
       {
         relatedPosts.length > 0 && (
-          <section class="related-section" data-pagefind-ignore="all">
-            <div class="related-header">
-              <p class="related-label">Related posts</p>
-              <a href={withBase('/blog')} class="related-view-all">
-                All Posts →
-              </a>
-            </div>
-            <ol class="related-post-list index-list">
+          <section class="related" data-pagefind-ignore="all">
+            <h2 class="tdh-meta">Related posts</h2>
+            <ul class="tdh-rows">
               {relatedPosts.map((post) => (
                 <li>
-                  <a href={withBase(`/blog/${post.id}/`)}>
-                    <span>{post.data.title}</span>
-                    <span aria-hidden="true">↗</span>
+                  <a class="tdh-row" href={withBase(`/blog/${post.id}/`)}>
+                    <p class="tdh-meta">
+                      <FormattedDate date={post.data.pubDate} />
+                    </p>
+                    <span class="tdh-row__title">{post.data.title}</span>
                   </a>
-                  <p>{post.data.description}</p>
                 </li>
               ))}
-            </ol>
+            </ul>
           </section>
         )
       }
     </article>
   </main>
-
-  <script>
-    import { mountReadingRailLoader } from '../scripts/reading-rail-loader';
-
-    mountReadingRailLoader();
-  </script>
 </BaseLayout>
-
-<style>
-  .project-heading {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    margin-bottom: var(--space-5);
-  }
-
-  .project-heading :global(.post-title) {
-    margin-bottom: 0;
-  }
-
-  .project-status {
-    display: inline-flex;
-    flex-shrink: 0;
-    align-items: center;
-    padding: 0.3rem 0.5rem;
-    border: 1px solid color-mix(in srgb, var(--ctp-mauve) 38%, transparent);
-    border-radius: var(--radius-full);
-    background: color-mix(in srgb, var(--ctp-mauve) 9%, transparent);
-    color: var(--ctp-mauve);
-    font-family: var(--font-mono);
-    font-size: var(--text-caption-1);
-    font-weight: var(--weight-medium);
-    line-height: 1;
-    text-transform: capitalize;
-  }
-
-  .project-summary {
-    display: grid;
-    gap: var(--space-4);
-    margin-top: var(--space-6);
-  }
-
-  .project-dates {
-    margin: var(--space-4) 0 0;
-  }
-
-  .project-stack,
-  .project-links {
-    align-items: center;
-  }
-
-  .project-stack {
-    gap: var(--space-2) var(--space-4);
-  }
-
-  .project-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-    margin: 0;
-    padding: 0;
-  }
-
-  .project-stack li {
-    font-size: var(--text-caption-1);
-  }
-
-  .project-links a {
-    font-family: var(--font-mono);
-    font-size: var(--text-footnote);
-    font-weight: var(--weight-medium);
-    color: var(--label-secondary);
-    text-decoration: none;
-  }
-
-  .related-post-list {
-    display: grid;
-    gap: var(--space-5);
-  }
-
-  .related-post-list a {
-    display: inline-flex;
-    gap: var(--space-2);
-    align-items: baseline;
-    color: var(--label-primary);
-    font-size: var(--text-headline);
-    font-weight: var(--weight-semibold);
-    text-decoration: none;
-  }
-
-  .project-links a:hover {
-    color: var(--color-blue);
-    opacity: 1;
-  }
-
-  .related-post-list a:hover {
-    color: var(--color-blue);
-    opacity: 1;
-  }
-
-  .related-post-list p {
-    max-width: 56ch;
-    margin: var(--space-2) 0 0;
-    color: var(--label-secondary);
-    font-size: var(--text-callout);
-    line-height: var(--leading-relaxed);
-  }
-</style>

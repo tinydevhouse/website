@@ -1,6 +1,4 @@
 ---
-import '../../styles/pages/blog-index.css';
-import '../../styles/pages/projects.css';
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { SITE_DESCRIPTION } from '../../consts';
@@ -11,43 +9,20 @@ const projects = getNumberedProjects(await getCollection('projects'));
 ---
 
 <BaseLayout title="Projects" description={SITE_DESCRIPTION}>
-  <main id="main-content" class="blog-main projects-main page-shell">
-    <div class="blog-header">
-      <div>
-        <p class="blog-label eyebrow-accent">Work</p>
-        <h1 class="blog-title">Projects</h1>
-      </div>
-    </div>
-
-    <ol class="projects-list index-list">
+  <main id="main-content" class="tdh-content">
+    <h1 class="tdh-title">Projects</h1>
+    <ul class="tdh-rows">
       {
-        projects.map(({ project, num }) => (
-          <li class="projects-item">
-            <a href={withBase(`/projects/${project.id}/`)} class="projects-link index-link">
-              <span class="projects-num index-num" aria-hidden="true">
-                {num}
-              </span>
-              <div class="projects-body">
-                <div class="projects-top">
-                  <h2 class="projects-title">{project.data.title}</h2>
-                  <span class="projects-status">{project.data.status.replace('-', ' ')}</span>
-                </div>
-                <p class="projects-desc">{project.data.description}</p>
-                {project.data.stack.length > 0 && (
-                  <ul class="projects-stack index-tags" aria-label={`${project.data.title} stack`}>
-                    {project.data.stack.map((item) => (
-                      <li class="index-tag">{item}</li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-              <span class="projects-arrow index-arrow" aria-hidden="true">
-                ↗
-              </span>
+        projects.map(({ project }) => (
+          <li>
+            <a class="tdh-row" href={withBase(`/projects/${project.id}/`)}>
+              <span class="tdh-row__title">{project.data.title}</span>
+              <span class="tdh-chip">{project.data.status.replace('-', ' ')}</span>
+              <span class="tdh-row__what">{project.data.description}</span>
             </a>
           </li>
         ))
       }
-    </ol>
+    </ul>
   </main>
 </BaseLayout>

@@ -68,7 +68,7 @@ const sitemapHref = new URL(withBase('/sitemap-index.xml'), Astro.site).toString
 const pageHref = pageUrl ? new URL(pageUrl, Astro.site).toString() : Astro.url.toString();
 const ogImageHref = ogImage?.toString();
 const fontStylesheetHref =
-  'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap';
+  'https://fonts.googleapis.com/css2?family=Geist+Pixel&family=Geist+Mono:wght@400;500&family=Geist:ital,wght@0,400;0,600;1,400&display=swap';
 
 // WebSite JSON-LD for website pages only.
 const websiteJsonLd =
@@ -104,20 +104,69 @@ const websiteJsonLd =
   }
 </style>
 
-<!-- Theme init — runs early to prevent FOUC -->
+<!-- Tone init — runs early so the first paint already wears the right Catppuccin flavour.
+     The tone follows the living scene's time of day (or the visitor's own setting for this visit);
+     src/scripts/scene.ts sets it again, from the same sums, once the picture is drawn. -->
 <script is:inline>
   (function () {
-    let d;
-    try {
-      d =
-        localStorage.getItem('theme') ||
-        (matchMedia('(prefers-color-scheme: dark)').matches ? 'mocha' : 'latte');
-    } catch {
-      d = matchMedia('(prefers-color-scheme: dark)').matches ? 'mocha' : 'latte';
-    }
-    d = d === 'dark' || d === 'mocha' || d === 'macchiato' || d === 'frappe' ? 'mocha' : 'latte';
     const el = document.documentElement;
-    el.setAttribute('data-theme', d);
+    let t;
+    let m;
+    let saved = null;
+    try {
+      saved = JSON.parse(sessionStorage.getItem('tdh-scene') || 'null');
+    } catch {
+      // storage can be blocked; fall through to the clock
+    }
+    if (saved && typeof saved.t === 'number' && typeof saved.month === 'number') {
+      t = saved.t;
+      m = saved.month;
+    } else {
+      const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Europe/Berlin',
+        hour: '2-digit',
+        minute: '2-digit',
+        month: 'numeric',
+        hour12: false,
+      }).formatToParts(new Date());
+      const get = function (k) {
+        return Number(
+          parts.find(function (x) {
+            return x.type === k;
+          }).value
+        );
+      };
+      t = (get('hour') % 24) + get('minute') / 60;
+      m = get('month') - 1;
+    }
+    // rough sunrise and sunset per month, the same table the scene uses
+    const SUN = [
+      [8.7, 15.9],
+      [7.7, 17.1],
+      [6.4, 18.2],
+      [6.0, 20.3],
+      [4.9, 21.4],
+      [4.2, 22.2],
+      [4.6, 22.0],
+      [5.6, 20.9],
+      [6.7, 19.5],
+      [7.8, 18.1],
+      [7.9, 15.9],
+      [8.6, 15.5],
+    ];
+    const smooth = function (x) {
+      x = Math.min(1, Math.max(0, x));
+      return x * x * (3 - 2 * x);
+    };
+    const light = Math.min(
+      smooth((t - (SUN[m][0] - 1.2)) / 2.4),
+      smooth((SUN[m][1] + 1.2 - t) / 2.4)
+    );
+    const tone =
+      light >= 0.75 ? 'day' : light > 0.25 ? 'dusk' : t >= 19.5 || t < 6.5 ? 'late' : 'night';
+    el.setAttribute('data-tone', tone);
+    // embeds such as comments only know light and dark
+    el.setAttribute('data-theme', tone === 'day' ? 'latte' : 'mocha');
     el.classList.add('no-transitions');
     try {
       if (sessionStorage.getItem('tdh-fonts-ready') !== 'true') {
@@ -177,11 +226,8 @@ const websiteJsonLd =
     </>
   )
 }
-<!-- Colours iOS Safari's bars so they don't sit as a pale band under the footer.
-     `content` is filled in by ThemeToggle from the live --bg-primary, because the
-     theme is a manual toggle and `theme-color` can't read a CSS variable.
-     No prefers-color-scheme fallback: without JS `data-theme` is never set, so the
-     page is always latte and an OS-driven value here would contradict it. -->
+<!-- Colours iOS Safari's bars to match the scene. `content` is filled in by the scene
+     script from the live --scene colour, because it changes with the time of day. -->
 <meta name="theme-color" data-theme-color content="" />
 <link rel="alternate" type="application/rss+xml" title={`${SITE_TITLE} RSS`} href={rssHref} />
 <meta name="generator" content={Astro.generator} />

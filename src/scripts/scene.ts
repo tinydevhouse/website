@@ -1,0 +1,1872 @@
+/* eslint-disable */
+// @ts-nocheck
+/**
+ * The living scene: the pixel-art picture behind every page, and the small control that lets a visitor
+ * wind its clock and change its season and weather.
+ *
+ * Ported as-is from the design prototype, so it is dense and untyped. It is self-contained: it reads a few
+ * elements by id (scene, cv, bubble, mock, preview, dial, pvAP, pvSeason, pvWx, pvLive) and sets `data-tone`
+ * on <html>, which is what switches the Catppuccin flavour. Nothing on screen states a time or a place, and
+ * the weather is made up from the date rather than fetched.
+ */
+export function mountScene() {
+  if (
+    !document.getElementById('scene') ||
+    document.getElementById('scene').dataset.ready === 'true'
+  )
+    return;
+  document.getElementById('scene').dataset.ready = 'true';
+
+  /* pixel icons, drawn cell by cell on 9 by 9 grids: 27px (3px cells) on the scene, 18px (2px cells) inside the panel */
+  const pxIcon = (rows, cls) =>
+    `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${rows.map((r, y) => [...r].map((ch, x) => (ch === '.' ? '' : `<rect${cls ? ` class="${cls[ch]}"` : ''} x="${x}" y="${y}" width="1.02" height="1.02"/>`)).join('')).join('')}</svg>`;
+  const LENS = pxIcon([
+    '.xxxx....',
+    'xx..xx...',
+    'x....x...',
+    'x....x...',
+    'xx..xx...',
+    '.xxxxx...',
+    '.....xxx.',
+    '......xxx',
+    '.......xx',
+  ]);
+  document.querySelectorAll('.ico').forEach((el) => {
+    el.innerHTML = LENS;
+  });
+  /* icons for the scene control, 7 by 7 cells. A season is the same tree in four states; weather is sky things. */
+  const SUN_I = pxIcon([
+    '....x....',
+    '.x.....x.',
+    '...xxx...',
+    '..xxxxx..',
+    'x.xxxxx.x',
+    '..xxxxx..',
+    '...xxx...',
+    '.x.....x.',
+    '....x....',
+  ]); // a solid disc with eight detached rays
+  const MOON_I = pxIcon([
+    '.........',
+    '...xxx...',
+    '..xxx....',
+    '.xxx.....',
+    '.xxx.....',
+    '.xxx....x',
+    '.xxxx..xx',
+    '..xxxxxx.',
+    '...xxxx..',
+  ]); // a fat crescent
+  const IC = Object.fromEntries([...'ywbstgpuvhqa'].map((k) => [k, 'i-' + k]));
+  // 9 by 9 cells each, in fixed colours on a slate tile, so they look the same in every flavour.
+  // A cloud is puffy: a small shoulder, a big bump, rounded lower corners and a shaded underside. White for fair weather, grey for heavy.
+  const cloud = (a, b) =>
+    ['....aaa..', '..aaaaaa.', '.aaaaaaaa', 'aaaaaaaaa', '.bbbbbbb.'].map((r) =>
+      r.replace(/a/g, a).replace(/b/g, b)
+    );
+  const tree = (c, extra) =>
+    pxIcon(
+      [
+        '..ccccc..',
+        '.ccccccc.',
+        'ccccccccc',
+        'ccccccccc',
+        '.ccccccc.',
+        '..ccccc..',
+        '....t....',
+        '....t....',
+        '...ttt...',
+      ].map((r, y) => {
+        r = r.replace(/c/g, c);
+        (extra[y] || []).forEach(([x, ch]) => {
+          r = r.slice(0, x) + ch + r.slice(x + 1);
+        });
+        return r;
+      }),
+      IC
+    );
+  const ICONS = {
+    winter: tree('s', {
+      3: [
+        [6, 'u'],
+        [7, 'u'],
+      ],
+      4: [
+        [5, 'u'],
+        [6, 'u'],
+        [7, 'u'],
+      ],
+      5: [
+        [4, 'u'],
+        [5, 'u'],
+        [6, 'u'],
+      ],
+    }), // snow, shaded underneath
+    spring: tree('p', { 1: [[5, 'q']], 3: [[2, 'q']], 4: [[6, 'q']] }), // blossom with pale petals
+    summer: tree('g', {
+      3: [
+        [7, 'h'],
+        [8, 'h'],
+      ],
+      4: [
+        [5, 'h'],
+        [6, 'h'],
+        [7, 'h'],
+      ],
+      5: [
+        [4, 'h'],
+        [5, 'h'],
+        [6, 'h'],
+      ],
+    }),
+    autumn: tree('a', {
+      6: [[7, 'a']],
+      8: [
+        [1, 'a'],
+        [7, 'a'],
+      ],
+    }), // leaves coming down
+    clear: pxIcon(
+      [
+        '....y....',
+        '.y.....y.',
+        '...yyy...',
+        '..yyyyy..',
+        'y.yyyyy.y',
+        '..yyyyy..',
+        '...yyy...',
+        '.y.....y.',
+        '....y....',
+      ],
+      IC
+    ),
+    partly: pxIcon(
+      [
+        '.....yyy.',
+        '....yyyyy',
+        '....yyyyy',
+        '......yyy',
+        '...www.y.',
+        '.wwwwww..',
+        'wwwwwwww.',
+        'wwwwwwww.',
+        '.uuuuuu..',
+      ],
+      IC
+    ), // a plain sun behind a white cloud, one cell apart
+    overcast: pxIcon(['.........', '.........', ...cloud('u', 'v'), '.........', '.........'], IC),
+    rain: pxIcon([...cloud('u', 'v'), '.........', '.b..b..b.', 'b..b..b..', '.........'], IC),
+    snow: pxIcon([...cloud('w', 'u'), '.........', '..s...s..', 's...s...s', '..s...s..'], IC),
+    fog: pxIcon(
+      [
+        ...cloud('w', 'u').slice(0, 4),
+        '.........',
+        'wwwwww.ww',
+        '.........',
+        'ww.wwwwww',
+        '.........',
+      ],
+      IC
+    ),
+  };
+  document.querySelectorAll('[data-ico]').forEach((b) => {
+    b.innerHTML = ICONS[b.dataset.ico];
+  });
+
+  /* the scene control opens from the sun or moon slot, and closes on Escape or a click outside it */
+  const openCtl = (on) => {
+    document.getElementById('preview').hidden = !on;
+    document.getElementById('mock').setAttribute('aria-expanded', String(on));
+  };
+  document
+    .getElementById('mock')
+    .addEventListener('click', () => openCtl(document.getElementById('preview').hidden));
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#preview, #mock')) openCtl(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') openCtl(false);
+  });
+
+  /* ===== what the scene knows: the house's time of day and month, and a made-up weather ===== */
+  // The weather comes from no real place: it is picked from the date, so it changes from day to day and repeats for nobody.
+  const TYPICAL_M = [-1, -1, 2, 7, 12, 16, 18, 17, 13, 8, 4, 0];
+  function madeUp(day, month) {
+    const h = hash(day * 31 + month, 77),
+      cold = month === 11 || month < 2;
+    const table = cold
+      ? [
+          ['clear', 0.2],
+          ['partly', 0.25],
+          ['overcast', 0.25],
+          ['snow', 0.2],
+          ['fog', 0.1],
+        ]
+      : [
+          ['clear', 0.3],
+          ['partly', 0.35],
+          ['overcast', 0.15],
+          ['rain', 0.15],
+          ['fog', 0.05],
+        ];
+    let acc = 0,
+      wx = 'partly';
+    for (const [k, p] of table) {
+      acc += p;
+      if (h < acc) {
+        wx = k;
+        break;
+      }
+    }
+    let temp = TYPICAL_M[month] + (hash(day, month + 5) - 0.5) * 8;
+    if (wx === 'snow') temp = Math.min(temp, 0);
+    return { wx, temp };
+  }
+  // rough sunrise and sunset per month, for a northern house
+  const SUN = [
+    [8.7, 15.9],
+    [7.7, 17.1],
+    [6.4, 18.2],
+    [6.0, 20.3],
+    [4.9, 21.4],
+    [4.2, 22.2],
+    [4.6, 22.0],
+    [5.6, 20.9],
+    [6.7, 19.5],
+    [7.8, 18.1],
+    [7.9, 15.9],
+    [8.6, 15.5],
+  ];
+  const WX = {
+    clear: { label: 'clear', cover: 0.06, gloom: 0 },
+    partly: { label: 'some cloud', cover: 0.4, gloom: 0.12 },
+    overcast: { label: 'overcast', cover: 1, gloom: 0.7 },
+    rain: { label: 'rain', cover: 1, gloom: 0.85 },
+    snow: { label: 'snow', cover: 0.95, gloom: 0.55 },
+    fog: { label: 'fog', cover: 0.6, gloom: 0.7 },
+  };
+  const codeToWx = (c) =>
+    c === 0
+      ? 'clear'
+      : c <= 2
+        ? 'partly'
+        : c === 3
+          ? 'overcast'
+          : c <= 48
+            ? 'fog'
+            : (c >= 71 && c <= 77) || c === 85 || c === 86
+              ? 'snow'
+              : 'rain';
+  const SEASON = [
+    'winter',
+    'winter',
+    'spring',
+    'spring',
+    'spring',
+    'summer',
+    'summer',
+    'summer',
+    'autumn',
+    'autumn',
+    'autumn',
+    'winter',
+  ];
+  const scene = { live: true, t: 12, month: 11, wx: 'overcast', temp: 5 };
+  const clockFmt = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Berlin',
+    hour: '2-digit',
+    minute: '2-digit',
+    month: 'numeric',
+    day: 'numeric',
+    hour12: false,
+  });
+  function now() {
+    if (scene.live) {
+      const p = clockFmt.formatToParts(new Date()),
+        get = (k) => +p.find((x) => x.type === k).value;
+      scene.t = (get('hour') % 24) + get('minute') / 60;
+      scene.month = get('month') - 1;
+      const w = madeUp(get('day'), scene.month);
+      scene.wx = w.wx;
+      scene.temp = w.temp;
+    }
+    return scene;
+  }
+  const fmtT = (t) =>
+    `${String(Math.floor(t) % 24).padStart(2, '0')}:${String(Math.floor((t % 1) * 60 + 1e-6)).padStart(2, '0')}`;
+  const smooth = (x) => {
+    x = Math.min(1, Math.max(0, x));
+    return x * x * (3 - 2 * x);
+  };
+  function daylight(t, m) {
+    const tw = 1.2,
+      [r, s] = SUN[m];
+    return Math.min(smooth((t - (r - tw)) / (tw * 2)), smooth((s + tw - t) / (tw * 2)));
+  }
+  function houseState(t, d) {
+    if (t >= 19.5 || t < 0.5) return { left: false, right: true };
+    if (t < 6.5) return { left: false, right: false, asleep: true };
+    if (d < 0.55) return { left: true, right: true };
+    if (t >= 17) return { left: false, right: false };
+    return { left: false, right: false };
+  }
+
+  /* ===== colour helpers ===== */
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const mix = (A, B, k) => [
+    A[0] + (B[0] - A[0]) * k,
+    A[1] + (B[1] - A[1]) * k,
+    A[2] + (B[2] - A[2]) * k,
+  ];
+  const css = (A) => `rgb(${A[0] | 0},${A[1] | 0},${A[2] | 0})`;
+  const lerpStops = (stops, f) => {
+    const n = stops.length - 1,
+      x = Math.min(n - 1e-6, Math.max(0, f * n)),
+      i = x | 0;
+    return mix(stops[i], stops[i + 1], x - i);
+  };
+  const lum = (A) => A[0] * 0.3 + A[1] * 0.59 + A[2] * 0.11;
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+  const bay = (x, y) => BAYER[(y & 3) * 4 + (x & 3)];
+  const hash = (x, y) => {
+    let n = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263)) | 0;
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  };
+  const SKY_N = ['#0d0e1c', '#16182b', '#22253d', '#333857'].map(hex);
+  const SKY_D = ['#7aa2ee', '#a0bef4', '#c8d9fa', '#eaf0fd'].map(hex);
+  const SKY_G = ['#474c84', '#8d7db6', '#e797a6', '#fcc68f'].map(hex);
+  const LIT = hex('#f9d98a'),
+    LIT_HI = hex('#fdeebb');
+
+  /* ===== the picture ===== */
+  const S = 3,
+    NB = 16;
+  const phone = () => matchMedia('(max-width: 760px)').matches;
+  const box = document.getElementById('scene'),
+    cv = document.getElementById('cv'),
+    g = cv.getContext('2d');
+  const skyC = document.createElement('canvas'),
+    terC = document.createElement('canvas');
+  let W = 0,
+    H = 0,
+    frame = 0,
+    stat = null,
+    statKey = '';
+
+  /* everything that only changes with the time, season or weather is painted once and kept */
+  function buildStatic() {
+    const sc = now(),
+      m = sc.month,
+      season = SEASON[m],
+      wx = WX[sc.wx],
+      d = daylight(sc.t, m),
+      tw = 1 - Math.abs(2 * d - 1);
+    const snowy = season === 'winter' && sc.temp <= 1,
+      frozen = snowy; // snow only settles in a cold winter; falling snow alone changes nothing on the ground
+    const gloom = wx.gloom,
+      st = houseState(sc.t, d),
+      dark = d < 0.5;
+    const grey = mix([26, 28, 42], [168, 174, 192], d);
+    const bands = [];
+    for (let b = 0; b <= NB; b++) {
+      const f = b / NB;
+      let c = mix(lerpStops(SKY_N, f), lerpStops(SKY_D, f), d);
+      c = mix(c, lerpStops(SKY_G, f), tw * (0.2 + 0.8 * f) * 0.9 * (1 - gloom * 0.6));
+      bands.push(mix(c, grey, gloom * 0.72));
+    }
+    const HZ = bands[NB];
+    // one way to light every object: its day colour sinks to a blue night colour, greys under cloud, warms at dusk
+    const T = (h) => {
+      const c = typeof h === 'string' ? hex(h) : h;
+      let o = mix([c[0] * 0.2 + 12, c[1] * 0.23 + 15, c[2] * 0.33 + 30], c, d);
+      o = mix(o, [lum(o), lum(o), lum(o) * 1.06], gloom * 0.3);
+      return mix(o, SKY_G[3], tw * 0.14 * (1 - gloom));
+    };
+
+    const yW = Math.round(H * (phone() ? 0.5 : 0.66)),
+      below = H - yW; // the far shore: where land meets water. Higher on a phone, so the house clears the speech box.
+    const r0 = new Int16Array(W),
+      r1 = new Int16Array(W),
+      fTop = new Int16Array(W),
+      fBase = new Int16Array(W),
+      fTop2 = new Int16Array(W),
+      fr = new Int16Array(W);
+    for (let x = 0; x < W; x++) {
+      r0[x] = Math.round(
+        yW - H * 0.085 - Math.sin(x * 0.008 + 4) * H * 0.03 - Math.sin(x * 0.021 + 1) * H * 0.012
+      );
+      r1[x] = Math.round(
+        yW - H * 0.05 - Math.sin(x * 0.013 + 2) * H * 0.02 - Math.sin(x * 0.034) * H * 0.008
+      );
+      const base = yW - H * 0.012 - Math.sin(x * 0.021 + 0.7) * H * 0.008,
+        i = Math.floor(x / 5),
+        th = 3 + hash(i, 7) * 8;
+      const off = (x - i * 5 - 2) / 2.6,
+        leafyTree = hash(i, 17) < 0.42;
+      fBase[x] = Math.round(base);
+      const i2 = Math.floor(x / 7);
+      fTop2[x] = Math.round(
+        base - 3 - Math.max(0, (5 + hash(i2, 23) * 9) * (1 - Math.abs((x - i2 * 7 - 3) / 3.6)))
+      );
+      fTop[x] = Math.round(
+        base -
+          (leafyTree
+            ? (season === 'winter' ? 0.55 : 0.8) * th * Math.sqrt(Math.max(0, 1 - off * off * 0.8))
+            : Math.max(0, th * (1 - Math.abs(off))))
+      );
+      fr[x] = Math.round(
+        yW +
+          below * (0.48 - 0.33 * smooth((x / W - 0.3) / 0.3)) +
+          Math.sin(x * 0.045) * H * 0.006 +
+          Math.sin(x * 0.013 + 1) * H * 0.008
+      );
+    }
+
+    // sky, dithered between its bands
+    skyC.width = W;
+    skyC.height = H;
+    const sg = skyC.getContext('2d'),
+      sky = sg.createImageData(W, H),
+      sd = sky.data;
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const fb = Math.min(NB - 1e-4, (y / yW) * NB),
+          b = fb | 0,
+          c = bands[fb - b > bay(x, y) ? b + 1 : b],
+          o = (y * W + x) * 4;
+        sd[o] = c[0];
+        sd[o + 1] = c[1];
+        sd[o + 2] = c[2];
+        sd[o + 3] = 255;
+      }
+    sg.putImageData(sky, 0, 0);
+
+    // land and water
+    const GROUND = {
+      snow: ['#e9eef8', '#cbd6ec', '#ffffff'],
+      spring: ['#9fd08a', '#84bb72', '#bde3a6'],
+      summer: ['#86c574', '#6cad5f', '#a6d890'],
+      autumn: ['#b2c36d', '#97ac58', '#ccd885'],
+      winter: ['#a2b089', '#8c9c76', '#b6c29c'],
+    }[snowy ? 'snow' : season].map(T);
+    const farC = mix(T('#6f86b3'), HZ, 0.5),
+      farHaze = mix(farC, HZ, 0.55),
+      far0 = mix(farC, HZ, 0.62),
+      far0Haze = mix(farC, HZ, 0.85);
+    const forC = mix(T(season === 'autumn' ? '#4c7256' : '#3e6c5b'), HZ, 0.22),
+      forDk = mix(forC, T('#1f3a35'), 0.5),
+      snowC = T('#f2f5fb');
+    const leafFar = {
+      spring: [
+        ['#a6d694', '#86bf7a'],
+        ['#bfe0aa', '#9ccb8b'],
+      ],
+      summer: [
+        ['#74b36b', '#5b9557'],
+        ['#86bf74', '#69a561'],
+      ],
+      autumn: [
+        ['#ecba4c', '#d1973a'],
+        ['#e0843f', '#c06833'],
+        ['#d25f47', '#ad493a'],
+        ['#f1d466', '#d6b54e'],
+      ],
+      winter: [['#928c99', '#7c7684']],
+    }[season].map((p) => p.map((c) => mix(T(c), HZ, 0.2)));
+    const forBack = mix(forC, HZ, 0.52);
+    const deep = T('#38598f');
+    const waterB = bands.map((c) => (frozen ? mix(T('#e2e9f6'), c, 0.3) : mix(c, deep, 0.34)));
+    terC.width = W;
+    terC.height = H;
+    const c2 = terC.getContext('2d'),
+      ter = c2.createImageData(W, H),
+      td = ter.data;
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        let c = null;
+        if (y >= fr[x]) {
+          const k = (y - fr[x]) / (H - fr[x] + 1);
+          c =
+            y === fr[x] || (y === fr[x] + 1 && hash(x, 3) < 0.45)
+              ? GROUND[2]
+              : bay(x, y) < 0.04 + 0.42 * Math.pow(k, 1.5) || hash(x >> 1, y) < 0.04
+                ? GROUND[1]
+                : GROUND[0];
+        } else if (y >= yW) {
+          const k = Math.min(1, (y - yW) / (below * 0.5)),
+            fb = Math.min(NB - 1e-4, NB - k * NB * 0.75),
+            b = fb | 0;
+          c = waterB[fb - b > bay(x, y) ? b + 1 : b];
+          if (y - yW < 7 && bay(x + y, y) < (1 - (y - yW) / 7) * 0.85)
+            c = frozen ? mix(c, forC, 0.25) : mix(forDk, c, 0.3); // the forest's reflection
+          if (frozen && hash(x >> 2, y) < 0.012) c = T('#b9c6e2');
+        } else if (y >= fTop[x]) {
+          const ti = Math.floor(x / 5);
+          if (hash(ti, 17) < 0.42 && y <= fBase[x]) {
+            const lf = leafFar[(hash(ti, 18) * leafFar.length) | 0];
+            c =
+              snowy && y < fTop[x] + 2 && hash(x, y) < 0.4
+                ? snowC
+                : season === 'winter' && hash(x, y) < 0.3
+                  ? forC
+                  : lf[bay(x + ti, y) < 0.4 ? 1 : 0];
+          } else
+            c =
+              snowy && y < fTop[x] + 3 && hash(x, y) < 0.5
+                ? snowC
+                : bay(x, y) < ((y - fTop[x]) / (yW - fTop[x] + 1)) * 0.7
+                  ? forDk
+                  : forC;
+        } else if (y >= fTop2[x]) {
+          c = snowy && y < fTop2[x] + 2 && hash(x, y) < 0.35 ? mix(snowC, HZ, 0.4) : forBack;
+        } else if (y >= r1[x]) {
+          c = bay(x, y) < ((y - r1[x]) / (yW - r1[x] + 1)) * 0.8 ? farHaze : farC;
+        } else if (y >= r0[x]) {
+          c = bay(x, y) < ((y - r0[x]) / (yW - r0[x] + 1)) * 0.9 ? far0Haze : far0;
+        }
+        if (!c) continue;
+        const o = (y * W + x) * 4;
+        td[o] = c[0];
+        td[o + 1] = c[1];
+        td[o + 2] = c[2];
+        td[o + 3] = 255;
+      }
+    c2.putImageData(ter, 0, 0);
+    const R = (col, x, y, w = 1, h = 1) => {
+      c2.fillStyle = typeof col === 'string' ? col : css(col);
+      c2.fillRect(Math.round(x), Math.round(y), w, h);
+    };
+    const disc = (col, cx, cy, r, cut) => {
+      for (let dy = -r; dy <= (cut ? 0 : r); dy++) {
+        const hw = Math.floor(Math.sqrt(r * r - dy * dy + 0.6));
+        R(col, cx - hw, cy + dy, hw * 2 + 1, 1);
+      }
+    };
+
+    // the house stands on the rise to the right
+    const hx = Math.round(W * 0.7) - 23,
+      gy = fr[Math.min(W - 1, hx + 23)];
+
+    // the path from the door down to the edge of the picture
+    const pathC = snowy ? T('#cfd8ec') : T('#dcd3ac'),
+      pathD = snowy ? T('#b9c5e0') : T('#c6bb90');
+    for (let y = gy + 1; y < H; y++) {
+      const k = (y - gy) / (H - gy),
+        cx = hx + 23 - 30 * k - Math.sin(k * 4.4) * 5,
+        w = 3 + k * 8;
+      for (let x = Math.round(cx - w / 2); x < cx + w / 2; x++)
+        if (x >= 0 && x < W && y > fr[x]) R(hash(x, y) < 0.18 ? pathD : pathC, x, y);
+    }
+
+    // when the sun is out, things throw a soft dithered shadow towards us, leaning away from the sun
+    const [rise0, set0] = SUN[m],
+      sunP = (sc.t - rise0) / (set0 - rise0),
+      sunUp = sunP > 0.03 && sunP < 0.97 && gloom < 0.5;
+    const sunX = W * (phone() ? 0.14 + 0.72 * sunP : 0.47 + 0.47 * sunP),
+      sunE = Math.max(0.28, Math.sin(Math.PI * sunP)),
+      shadeC = css(mix(GROUND[1], T('#27304d'), 0.5));
+    const shadow = (x0, w, hgt, taper, drop = 0) => {
+      if (!sunUp) return;
+      const L = Math.min(26, Math.round((hgt * 0.42) / sunE)),
+        lean = Math.max(-1.3, Math.min(1.3, ((x0 + w / 2 - sunX) / W) * 3.2));
+      c2.fillStyle = shadeC;
+      c2.globalAlpha = 0.5 * (1 - gloom);
+      for (let j = 0; j < L; j++) {
+        const ww = taper ? Math.max(1, Math.round(w * (1 - j / L))) : w,
+          xs = Math.round(x0 + (w - ww) / 2 + lean * j);
+        for (let x = xs; x < xs + ww; x++) {
+          if (x < 0 || x >= W) continue;
+          const y = fr[x] + 1 + drop + j;
+          if (y < H && (j < L * 0.55 || (x + y) & 1)) c2.fillRect(x, y, 1, 1);
+        }
+      }
+      c2.globalAlpha = 1;
+    };
+    shadow(hx - 2, 50, 9, false);
+    shadow(hx - 24, 16, 34, true);
+    shadow(hx - 37, 12, 24, true);
+    shadow(hx - 48, 9, 17, true);
+    shadow(hx + 60, 14, 30, true);
+
+    // rocks, reeds and a small jetty on the shore
+    const rock = (x, r) => {
+      if (x < r || x > W - r) return;
+      const y = fr[x] + 1;
+      disc(T('#9aa1bb'), x, y, r, true);
+      disc(T('#b9bfd4'), x - 1, y - 1, r - 2, true);
+      if (snowy) disc(snowC, x, y - r + 2, Math.max(1, r - 2), true);
+    };
+    rock(Math.round(W * 0.31), 5);
+    rock(Math.round(W * 0.345), 3);
+    rock(Math.round(W * 0.93), 4);
+    const jx = Math.round(W * 0.17),
+      jy = fr[jx],
+      wood = T('#b3a392'),
+      woodD = T('#85766a');
+    for (let k = 0; k < 15; k++) {
+      const w = Math.round(8 - k * 0.3),
+        x = jx + Math.round(k * 0.6);
+      R(k % 3 === 2 ? woodD : wood, x, jy - k, w, 1);
+      if (snowy && k % 3 !== 2) R(snowC, x + 1, jy - k, w - 2, 1);
+    }
+    R(woodD, jx + 8, jy - 16, 1, 3);
+    R(woodD, jx + 13, jy - 16, 1, 3);
+    if (!frozen) {
+      const bx0 = jx - 16,
+        by = jy - 11;
+      R(T('#f4f5f8'), bx0, by, 12, 2);
+      R(T('#f4f5f8'), bx0 + 1, by + 2, 10, 1);
+      R(T('#c24d47'), bx0, by, 12, 1);
+      R(woodD, bx0 + 4, by - 1, 4, 1);
+    }
+    if (!snowy)
+      for (let i = 0; i < W * 0.07; i++) {
+        const x = Math.round(W * (0.02 + hash(i, 21) * 0.27)),
+          h = 3 + ((hash(i, 22) * 5) | 0);
+        if (Math.abs(x - jx - 4) < 9) continue;
+        R(T('#b8a868'), x, fr[x] - h, 1, h);
+        R(T('#8a7448'), x, fr[x] - h, 1, 2);
+      }
+
+    // trees
+    const spruce = (x, h) => {
+      if (x < 8 || x > W - 9) return;
+      const by = fr[x] + 1,
+        lite = T('#6aa583'),
+        mid = T('#4c8a6c'),
+        drk = T('#2f6150'),
+        snowS = T('#c9d6ee');
+      R(T('#6b4f43'), x - 1, by - 3, 2, 4);
+      const tiers = Math.max(3, Math.round(h / 6)),
+        th = h / tiers;
+      for (let t = 0; t < tiers; t++) {
+        const y0 = by - 3 - h + Math.round(t * th),
+          rows = Math.round(th) + 1,
+          maxHw = 2 + Math.round(((t + 1) * h * 0.32) / tiers);
+        for (let i = 0; i < rows; i++) {
+          const hw = Math.max(
+              t ? 1 : 0,
+              Math.round(maxHw * (0.35 + (0.65 * (i + 1)) / rows)) +
+                (hash(x + t, i) < 0.3 ? 1 : 0) -
+                (t === 0 && i === 0 ? 1 : 0)
+            ),
+            y = y0 + i,
+            last = i === rows - 1;
+          for (let dx = -hw; dx <= hw; dx++) {
+            let c = last ? drk : dx < -hw * 0.25 ? lite : dx > hw * 0.45 ? drk : mid;
+            if (snowy && !last && (t === 0 || i < 2 || (i === 2 && hash(x + dx, y) < 0.35)))
+              c = dx > hw * 0.35 ? snowS : snowC; // a white cap on the top tier, and snow along the top of every tier below it
+            R(c, x + dx, y + (last && Math.abs(dx) === hw ? 1 : 0));
+          }
+        }
+      }
+      R(snowy ? snowC : lite, x, by - 4 - h);
+    };
+    spruce(hx - 16, 34);
+    spruce(hx - 31, 24);
+    spruce(Math.round(W * 0.965), 22);
+    const LEAF = {
+      spring: [
+        ['#7fb860', '#9ccf74', '#bfe38f'],
+        ['#86bd68', '#a6d67e', '#c8e89a'],
+      ],
+      summer: [
+        ['#4f9150', '#63a957', '#84c66f'],
+        ['#57985a', '#70b360', '#93cf7a'],
+      ],
+      autumn: [
+        ['#b85c30', '#d9783f', '#eea05a'],
+        ['#9c3f36', '#c4554a', '#de7a66'],
+        ['#c79030', '#e3b043', '#f4d168'],
+      ],
+    }[season];
+    // a crown is one solid mass of leaves: lit from the upper left, shaded underneath, in small tufts.
+    // No overlapping see-through circles.
+    const crown = (cx, cy, r, tones, seed) => {
+      const lobes = [
+        [0, -0.55, 0.95],
+        [-0.8, 0.1, 0.8],
+        [0.8, 0.15, 0.8],
+        [0.05, 0.5, 0.75],
+      ].map(([ox, oy, k]) => [cx + ox * r, cy + oy * r, r * k]); // back to front
+      const [dk, md, lt] = tones.map((c) => (typeof c === 'string' ? hex(c) : c));
+      const tS = T(mix(dk, [28, 38, 60], 0.38)),
+        tD = T(dk),
+        tM = T(md),
+        tL = T(lt),
+        tH = T(mix(lt, [255, 250, 200], 0.22)),
+        reach = Math.ceil(r * 1.9);
+      for (let dy = -reach; dy <= reach; dy++)
+        for (let dx = -reach; dx <= reach; dx++) {
+          const x = cx + dx,
+            y = cy + dy;
+          let L = null;
+          for (const b of lobes) if (Math.hypot(x - b[0], y - b[1]) <= b[2] + 0.3) L = b;
+          if (!L) continue;
+          const u = (x - L[0]) / L[2],
+            v = (y - L[1]) / L[2],
+            rim = Math.hypot(u, v),
+            dh = Math.hypot(u + 0.34, v + 0.4) + (hash(x + seed, y) - 0.5) * 0.18;
+          R(
+            rim > 0.84 && (v > 0.25 || u > 0.55)
+              ? tS
+              : dh < 0.26
+                ? tH
+                : dh < 0.62
+                  ? tL
+                  : v > 0.38
+                    ? tD
+                    : tM,
+            x,
+            y
+          );
+        }
+    };
+    // xl and xr are the trunk's own left and right columns: every limb starts inside the trunk, so none can float beside it
+    const bareTree = (xl, xr, top, r, col, seed) => {
+      const limb = (px, py, ang, len, depth, id) => {
+        let qx = px,
+          qy = py;
+        for (let i = 0; i <= Math.max(1, Math.round(len)); i++) {
+          qx = px + Math.cos(ang) * i;
+          qy = py - Math.sin(ang) * i;
+          R(col, qx, qy);
+          if (depth >= 2 && i <= len * 0.6) R(col, qx, qy + 1);
+          if (snowy && depth < 2 && i % 2 === 0) R(snowC, qx, qy - 1);
+        }
+        if (depth <= 0) return;
+        const spread = 0.4 + hash(id, seed) * 0.3,
+          lean = (hash(id, seed + 3) - 0.5) * 0.3;
+        limb(qx, qy, Math.min(2.9, ang + spread + lean), len * 0.68, depth - 1, id * 2 + 1);
+        limb(
+          qx,
+          qy,
+          Math.max(0.25, ang - spread * (0.8 + hash(id, seed + 1) * 0.4) + lean),
+          len * 0.68,
+          depth - 1,
+          id * 2 + 2
+        );
+      };
+      limb(xl, top, Math.PI / 2 + 0.1, r * 0.55, 2, 1);
+      limb(xl, top + r * 0.35, Math.PI / 2 + 0.8, r * 0.6, 2, 2);
+      limb(xr, top + r * 0.35, Math.PI / 2 - 0.8, r * 0.6, 2, 3);
+      limb(xl, top + r * 0.9, Math.PI / 2 + 1.05, r * 0.42, 1, 4);
+      limb(xr, top + r * 0.9, Math.PI / 2 - 1.05, r * 0.42, 1, 5);
+    };
+    const leafy = (x, h, r, k) => {
+      if (x < r + 3 || x > W - r - 4) return;
+      const by = fr[x] + 5,
+        yTop = by - h; // the foot stands in the grass, not on the rim of the hill
+      shadow(x - r, r * 2, h + r, true, 4);
+      const tk = T('#7a5a48'),
+        tkD = T('#5f4638'),
+        tkL = T('#9a745d');
+      for (let i = 0; i <= h; i++) {
+        const y = yTop + i,
+          low = i > h * 0.55,
+          foot = i >= h - 1;
+        R(low ? tkL : tk, x - 1, y);
+        R(low ? tk : tkD, x, y);
+        if (low) R(tkD, x + 1, y);
+        if (foot) {
+          R(tk, x - 2, y);
+          R(tkD, x + 2, y);
+        }
+      }
+      if (LEAF) {
+        const tones = LEAF[k % LEAF.length],
+          [dk, , lt] = tones;
+        crown(x, yTop, r, tones, x);
+        const cb = Math.round(yTop + 1.25 * r);
+        R(tkD, x - 2, cb);
+        R(tkD, x - 3, cb - 1);
+        R(tkD, x + 1, cb);
+        R(tkD, x + 2, cb - 1); // the trunk forks just under the leaves
+        if (season === 'autumn')
+          for (let i = 0; i < 12; i++)
+            R(T(i % 2 ? lt : dk), x - r + hash(i + x, 5) * r * 2, by + hash(i + x, 6) * 5);
+      } else {
+        bareTree(x - 1, x, yTop, r, tk, x);
+      }
+    };
+    leafy(hx - 47, 19, 8, 0);
+    leafy(hx + 90, 22, 9, 1);
+    leafy(Math.round(W * 0.075), 24, 10, 2);
+    const bx = hx + 66,
+      bBase = fr[Math.min(W - 1, bx)] + 1,
+      leaf = {
+        spring: ['#bfe38f', '#9ccf74'],
+        summer: ['#84c66f', '#63a957'],
+        autumn: ['#f4d168', '#e3b043'],
+      }[season];
+    if (bx < W - 10) {
+      R(T('#f1f2f6'), bx, bBase - 27, 2, 28);
+      for (let i = 3; i < 26; i += 4) R(T('#3a3d52'), bx + (i % 8 ? 0 : 1), bBase - i, 1, 1);
+      if (leaf && !snowy) {
+        crown(bx, bBase - 27, 7, [mix(hex(leaf[1]), [50, 80, 55], 0.28), leaf[1], leaf[0]], 3);
+        if (season === 'autumn')
+          for (let i = 0; i < 14; i++)
+            R(T(leaf[i % 2]), bx - 12 + hash(i, 5) * 26, bBase + 1 + hash(i, 6) * 5);
+      } else {
+        bareTree(bx, bx + 1, bBase - 27, 8, T('#4a4d63'), 7);
+      }
+    }
+
+    // the cottage: red boards, white trim, slate roof
+    const red = T('#c24d47'),
+      redD = T('#a53f3d'),
+      white = T('#f4f5f8'),
+      slate = T('#5b5f7c'),
+      slateL = T('#6d7290'),
+      stone = T('#7d7773');
+    R(T('#a65a52'), hx + 33, gy - 41, 5, 8);
+    R(T('#c7766b'), hx + 32, gy - 42, 7, 2); // chimney
+    R(stone, hx - 1, gy - 2, 48, 4);
+    for (let x = hx - 1; x < hx + 47; x++)
+      if (fr[x] > gy + 1) R(stone, x, gy + 2, 1, fr[x] - gy - 1); // no gap under the house on the downhill side
+    R(red, hx, gy - 22, 46, 20);
+    for (let x = hx + 3; x < hx + 45; x += 3) R(redD, x, gy - 22, 1, 20); // board gaps
+    R(redD, hx, gy - 22, 46, 2);
+    R(redD, hx, gy - 3, 46, 1);
+    R(white, hx, gy - 22, 2, 20);
+    R(white, hx + 44, gy - 22, 2, 20); // corner boards
+    for (let i = 0; i < 12; i++) {
+      R(slate, hx - 3 + i, gy - 24 - i, 52 - i * 2, 1);
+      if (i % 3 === 1)
+        for (let x = hx - 2 + i + (i % 2); x < hx + 48 - i; x += 4) R(slateL, x, gy - 24 - i, 2, 1);
+    }
+    R(white, hx - 3, gy - 23, 52, 1); // fascia
+    if (snowy) {
+      for (let i = 6; i < 12; i++) R(snowC, hx - 3 + i, gy - 24 - i, 52 - i * 2, 1);
+      for (let x = hx + 2; x < hx + 44; x++) R(snowC, x, gy - 29, 1, 1 + ((hash(x, 9) * 3) | 0));
+      R(snowC, hx + 32, gy - 43, 7, 1);
+    }
+    const lamp = dark || (gloom > 0.8 && d < 0.8);
+    // warm light around whatever is lit
+    const glow = (cx, cy, r, a) => {
+      for (let k = 2; k >= 1; k--) {
+        c2.globalAlpha = a * 0.16;
+        disc(LIT, cx, cy, Math.round((r * k) / 2));
+      }
+      c2.globalAlpha = 1;
+    };
+    const night = (1 - d) * (1 - 0);
+    if (night > 0.3) {
+      if (lamp) glow(hx + 31, gy - 12, 3, night);
+    }
+
+    const advent = m === 11;
+    if (advent)
+      for (let x = hx - 1; x < hx + 48; x += 3) {
+        R(dark ? (x % 2 ? LIT_HI : [245, 169, 127]) : T('#4a4d63'), x, gy - 22);
+      }
+    const win = (wx0, on) => {
+      const wy = gy - 18;
+      R(white, wx0, wy, 9, 10);
+      const gl = on ? LIT : dark ? [23, 26, 42] : T('#9cc0ee');
+      R(gl, wx0 + 1, wy + 1, 7, 8);
+      if (on) R(LIT_HI, wx0 + 1, wy + 1, 3, 4);
+      else if (!dark) {
+        R(T('#c4dbf7'), wx0 + 1, wy + 1, 2, 1);
+        R(T('#c4dbf7'), wx0 + 1, wy + 2, 1, 1);
+      }
+      R(white, wx0 + 4, wy + 1, 1, 8);
+      R(white, wx0 + 1, wy + 5, 7, 1);
+      if (advent)
+        [0, 1, 2, 3, 2, 1, 0].forEach((up, i) =>
+          R(dark ? LIT_HI : T('#e9d9a6'), wx0 + 1 + i, wy + 8 - up)
+        );
+      if (!snowy && season === 'spring') {
+        R(T('#5fa655'), wx0, wy + 10, 9, 1);
+        for (let i = 0; i < 4; i++) R(T(i % 2 ? '#f5bde6' : '#e64553'), wx0 + 1 + i * 2, wy + 9);
+      } else R(white, wx0 - 1, wy + 10, 11, 1);
+      if (snowy) R(snowC, wx0 - 1, wy + 9, 11, 1);
+    };
+    win(hx + 6, st.left);
+    win(hx + 31, st.right);
+    R(white, hx + 18, gy - 16, 10, 14);
+    R(T('#3f6f86'), hx + 19, gy - 15, 8, 13);
+    R(T('#5a8ba1'), hx + 20, gy - 14, 6, 5); // door
+    if (advent) {
+      R(T('#3f8f4a'), hx + 21, gy - 13, 4, 4);
+      R(T('#3f6f86'), hx + 22, gy - 12, 2, 2);
+      R(T('#e64553'), hx + 22, gy - 10, 2, 1);
+    }
+    R(dark ? LIT : T('#f4d58a'), hx + 25, gy - 8, 1, 1);
+    R(slate, hx + 16, gy - 19, 14, 2);
+    R(white, hx + 16, gy - 17, 14, 1); // porch roof
+    if (snowy) R(snowC, hx + 16, gy - 20, 14, 1);
+    R(T('#b3ada7'), hx + 17, gy - 2, 12, 2);
+    R(stone, hx + 16, gy, 14, 2); // steps
+    for (let x = hx - 2; x < hx + 49; x++) {
+      if (x >= hx + 16 && x <= hx + 29) continue;
+      const y = Math.max(fr[x], gy + 1) - (hash(x, 9) < 0.4 ? 1 : 0);
+      R(GROUND[hash(x, 4) < 0.5 ? 2 : 0], x, y, 1, 3);
+    }
+    R(T('#3a3d52'), hx + 30, gy - 15, 1, 2);
+    R(lamp ? LIT_HI : T('#d9dce8'), hx + 30, gy - 13, 2, 2);
+    // picket fence, and in the snow, a snowman
+    for (let x = hx + 49; x < Math.min(W, bx - 3); x++) {
+      const y = fr[x];
+      if (x % 2) R(white, x, y - 5, 1, 6);
+      R(white, x, y - 3, 1, 1);
+      if (snowy && x % 2) R(snowC, x, y - 6, 1, 1);
+    }
+    if (snowy) {
+      const sx = hx - 4,
+        sy = fr[sx] + 7;
+      disc(T('#ffffff'), sx, sy, 4);
+      disc(T('#ffffff'), sx, sy - 6, 3);
+      disc(T('#ffffff'), sx, sy - 11, 2);
+      R(T('#3a3d52'), sx - 1, sy - 12, 1, 1);
+      R(T('#3a3d52'), sx + 1, sy - 12, 1, 1);
+      R(T('#f5a97f'), sx, sy - 11, 2, 1);
+      R(T('#c24d47'), sx - 2, sy - 9, 5, 1);
+    }
+    // flowers in the grass
+    if (!snowy && season === 'spring')
+      for (let i = 0; i < W * 0.5; i++) {
+        const x = (hash(i, 31) * W) | 0,
+          y = fr[x] + 3 + ((hash(i, 32) * (H - fr[x] - 4)) | 0);
+        R(T(['#f5bde6', '#ffffff', '#f9e2af'][i % 3]), x, y);
+      }
+
+    // close to us, tall grass along the bottom edge frames the picture
+    const fgC = snowy ? T('#8d8270') : mix(GROUND[1], T('#1f4433'), 0.5),
+      fgL = snowy ? T('#a79b86') : mix(GROUND[1], T('#1f4433'), 0.25),
+      pathX = hx - 2;
+    for (let i = 0; i < W / (snowy ? 16 : 7); i++) {
+      const x0 = Math.round(hash(i, 91) * W);
+      if (Math.abs(x0 - pathX) < 12) continue;
+      const blades = 3 + ((hash(i, 92) * 4) | 0);
+      for (let b = 0; b < blades; b++) {
+        const h = 5 + ((hash(i * 7 + b, 93) * (snowy ? 7 : 11)) | 0),
+          lean = (hash(i * 7 + b, 94) - 0.5) * 1.6,
+          bx0 = x0 + b * 2 - blades;
+        for (let k = 0; k < h; k++)
+          R(b % 2 ? fgL : fgC, bx0 + Math.round((lean * k * k) / h), H - 1 - k);
+        const tipX = bx0 + Math.round(lean * h),
+          tipY = H - 1 - h;
+        if (snowy) {
+          if (b % 2) R(snowC, tipX, tipY);
+        } else if (season === 'spring' && hash(i * 7 + b, 95) < 0.3) {
+          R(T(['#f5bde6', '#ffffff', '#f9e2af'][b % 3]), tipX - 1, tipY - 1, 2, 2);
+        } else if (season === 'autumn' && hash(i * 7 + b, 95) < 0.3)
+          R(T('#d9b25c'), tipX, tipY - 1, 1, 2);
+      }
+    }
+
+    // the site wears the flavour of the hour: day, dusk (and dawn), night, and late once the house has gone to bed
+    const root = document.documentElement;
+    root.dataset.tone =
+      d >= 0.75 ? 'day' : d > 0.25 ? 'dusk' : sc.t >= 19.5 || sc.t < 6.5 ? 'late' : 'night';
+    root.dataset.theme = root.dataset.tone === 'day' ? 'latte' : 'mocha'; // for embeds that only know light and dark
+    document
+      .querySelector('meta[data-theme-color]')
+      ?.setAttribute('content', getComputedStyle(root).getPropertyValue('--scene').trim());
+    // the speech bubble hangs over the cottage roof, clear of the chimney smoke
+    const bub = document.getElementById('bubble');
+    if (bub) {
+      const anchor = Math.max(18, (W - (hx + 16)) * S); // how far the cottage roof is from the right edge
+      bub.style.bottom = (H - (gy - 38)) * S + 9 + 'px';
+      if (phone()) {
+        bub.style.left = '18px';
+        bub.style.right = '18px';
+        bub.style.setProperty('--tail', Math.max(30, anchor - 18 + 30) + 'px');
+      } // narrow: gutter to gutter, the tail still points at the roof
+      else {
+        bub.style.left = '';
+        bub.style.right = anchor + 'px';
+        bub.style.setProperty('--tail', '30px');
+      }
+    }
+
+    stat = {
+      sc,
+      m,
+      season,
+      wx,
+      d,
+      tw,
+      gloom,
+      snowy,
+      frozen,
+      st,
+      bands,
+      HZ,
+      T,
+      yW,
+      r1,
+      fr,
+      hx,
+      gy,
+      bx,
+      bBase,
+      leaf,
+    };
+  }
+
+  /* ===== the little person who lives here =====
+     Out in the garden by day, indoors after bedtime and when it rains, skating when the lake is frozen.
+     Wanders on their own; W A S D walks them; a click on them opens About. */
+  /* The sprite: 9 wide, 17 tall, three facings (front, side, back; the side one is mirrored for left) and a
+     four-step walk. Each letter is a colour: h H i hair, s S skin, y Y l coat, t shirt, p P trousers, b boots. */
+  const GUY_TOP = {
+    f: [
+      '..hhhhh..',
+      '.hhihhhh.',
+      '.hhhihhH.',
+      '.hhsssHH.',
+      '.hsssssH.',
+      '.hhsSsHH.',
+      '.hyytyyH.',
+      '.hyytyyH.',
+      '.yyytyyy.',
+      '.yYytyYy.',
+      '.sYytyYs.',
+      '..yytyy..',
+    ],
+    b: [
+      '..hhhhh..',
+      '.hhihhhh.',
+      '.hhhhhhH.',
+      '.hhihhHH.',
+      '.hhhhhHH.',
+      '.hhihhhH.',
+      '.hhhhihH.',
+      '.hHhhhHH.',
+      '.yyyyyyy.',
+      '.yYyyyYy.',
+      '.sYyyyYs.',
+      '..yyyyy..',
+    ],
+    s: [
+      '..hhhhh..',
+      '.hhhihhh.',
+      '.hhhhhih.',
+      '.hHhhhss.',
+      '.hHhhsss.',
+      '.hHhhsS..',
+      '.hHhyy...',
+      '.hHlyyy..',
+      '..hlyYy..',
+      '...yyYy..',
+      '...yysy..',
+      '...yyyy..',
+    ],
+  };
+  const GUY_LEGS = {
+    f: [
+      ['..pp.pp..', '..pp.pp..', '..pP.Pp..', '..pp.pp..', '..bb.bb..'],
+      ['..pp.pp..', '..pp.pp..', '..pP.Pp..', '..bb.pp..', '.....bb..'],
+      ['..pp.pp..', '..pp.pp..', '..pP.Pp..', '..pp.pp..', '..bb.bb..'],
+      ['..pp.pp..', '..pp.pp..', '..pP.Pp..', '..pp.bb..', '..bb.....'],
+    ],
+    s: [
+      ['...ppp...', '...ppp...', '...pPp...', '...ppp...', '...bbb...'],
+      ['...ppp...', '..pp.Pp..', '..pp..Pp.', '.pp...Pp.', '.bb...bbb'],
+      ['...ppp...', '...ppp...', '...pPp...', '..bpPp...', '...bbb...'],
+      ['...ppp...', '..PP.pp..', '..PP..pp.', '.PP...pp.', '.bb...bbb'],
+    ],
+  };
+  GUY_LEGS.b = GUY_LEGS.f;
+  const GUY_HAT = ['...ccc...', '..ccccC..', '.cccccCC.', '.CcCcCcC.'];
+  const guy = {
+    x: -1,
+    y: 0,
+    dir: 1,
+    face: 'f',
+    tx: 0,
+    ty: 0,
+    wait: 0,
+    step: 0,
+    hold: 0,
+    out: false,
+    box: null,
+  };
+  const keys = new Set();
+  function guyValid(x, y) {
+    if (!stat) return false;
+    const { fr, yW, hx, gy, frozen } = stat;
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x < 5 || x > W - 6 || y > H - (phone() ? 46 : 27)) return false;
+    if (x > hx - 4 && x < hx + 50 && y < gy + 4) return false; // not through the house
+    if (y >= fr[x] + 3) return true; // on the grass
+    return frozen && x < hx - 52 && y >= yW + 6; // or out on the ice
+  }
+  const guyOnIce = () =>
+    stat.frozen && guy.y < stat.fr[Math.max(0, Math.min(W - 1, Math.round(guy.x)))] + 3;
+  function guyPick() {
+    const { fr, yW, hx, frozen } = stat;
+    for (let k = 0; k < 40; k++) {
+      let x, y;
+      if (frozen) {
+        x = 6 + Math.random() * Math.max(10, hx - 64);
+        y = yW + 7 + Math.random() * Math.max(2, fr[Math.round(x)] - yW - 9);
+      } else {
+        x = hx - 22 + Math.random() * 96;
+        y = fr[Math.max(0, Math.min(W - 1, Math.round(x)))] + 4 + Math.random() * 13;
+      }
+      if (guyValid(x, y)) {
+        guy.tx = x;
+        guy.ty = y;
+        return;
+      }
+    }
+  }
+  function guyTick() {
+    const { sc, frozen, hx, gy } = stat,
+      out = sc.t >= 7 && sc.t < 19.5 && sc.wx !== 'rain';
+    if (!out) {
+      guy.out = false;
+      guy.x = -1;
+      return;
+    }
+    guy.out = true;
+    if (guy.x < 0 || !guyValid(guy.x, guy.y)) {
+      if (frozen) {
+        guyPick();
+        guy.x = guy.tx;
+        guy.y = guy.ty;
+      } else {
+        guy.x = hx + 23;
+        guy.y = gy + 5;
+      }
+      guyPick();
+      guy.wait = 5;
+    }
+    if (guy.hold > 0) {
+      guy.hold--;
+      return;
+    }
+    if (guy.wait > 0) {
+      if (!--guy.wait) guyPick();
+      return;
+    }
+    const dx = guy.tx - guy.x,
+      dy = guy.ty - guy.y,
+      dist = Math.hypot(dx, dy),
+      sp = guyOnIce() ? 1.1 : 0.5;
+    if (dist < sp) {
+      guy.wait = guyOnIce() ? 2 + ((Math.random() * 5) | 0) : 14 + ((Math.random() * 30) | 0);
+      return;
+    }
+    const nx = guy.x + (dx / dist) * sp,
+      ny = guy.y + (dy / dist) * sp;
+    if (guyValid(nx, ny)) {
+      guy.x = nx;
+      guy.y = ny;
+      guy.step++;
+      if (Math.abs(dx) > 0.3) guy.dir = dx > 0 ? 1 : -1;
+      guy.face = Math.abs(dy) > Math.abs(dx) * 1.2 ? (dy > 0 ? 'f' : 'b') : 's';
+    } else guyPick();
+  }
+  function guyManual() {
+    if (!stat || !guy.out || document.body.dataset.kind !== 'home') return;
+    const vx = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0),
+      vy = (keys.has('s') ? 1 : 0) - (keys.has('w') ? 1 : 0);
+    if (!vx && !vy) return;
+    const sp = guyOnIce() ? 0.55 : 0.34;
+    if (guyValid(guy.x + vx * sp, guy.y)) guy.x += vx * sp;
+    if (guyValid(guy.x, guy.y + vy * sp * 0.7)) guy.y += vy * sp * 0.7;
+    if (vx) guy.dir = vx;
+    guy.face = vx ? 's' : vy > 0 ? 'f' : 'b';
+    guy.step += 0.4;
+    guy.hold = 40;
+    guy.wait = 0;
+    draw(true);
+  }
+
+  function draw(manual) {
+    const w = box.clientWidth,
+      h = box.clientHeight;
+    if (!w || !h) return;
+    const nW = Math.ceil(w / S),
+      nH = Math.ceil(h / S);
+    if (nW !== W || nH !== H) {
+      W = nW;
+      H = nH;
+      cv.width = W;
+      cv.height = H;
+      cv.style.width = W * S + 'px';
+      cv.style.height = H * S + 'px';
+      statKey = '';
+    }
+    const sc = now(),
+      key = [W, H, Math.round(sc.t * 20), sc.month, sc.wx, sc.temp <= 1].join();
+    if (key !== statKey) {
+      statKey = key;
+      buildStatic();
+    }
+    const {
+      m,
+      season,
+      wx,
+      d,
+      tw,
+      gloom,
+      snowy,
+      frozen,
+      st,
+      bands,
+      HZ,
+      T,
+      yW,
+      r1,
+      fr,
+      hx,
+      gy,
+      bx,
+      bBase,
+      leaf,
+    } = stat;
+    const R = (col, x, y, w2 = 1, h2 = 1) => {
+      g.fillStyle = typeof col === 'string' ? col : css(col);
+      g.fillRect(Math.round(x), Math.round(y), w2, h2);
+    };
+    g.globalAlpha = 1;
+    g.drawImage(skyC, 0, 0);
+
+    // stars, and now and then a falling one
+    const starA = Math.max(0, 1 - d / 0.5) * Math.pow(1 - wx.cover, 1.5);
+    if (starA > 0.04) {
+      const n = Math.round((W * yW) / 170);
+      for (let i = 0; i < n; i++) {
+        const x = (hash(i, 1) * W) | 0,
+          y = (hash(i, 2) * yW * 0.9) | 0,
+          tw3 = (i * 7 + frame) % 31;
+        if (!tw3 || (x < W * 0.37 && hash(i, 8) < 0.7)) continue;
+        g.globalAlpha = starA * (0.45 + hash(i, 3) * 0.55) * (tw3 < 3 ? 0.5 : 1);
+        R(i % 9 ? '#dfe5fb' : '#f9e2af', x, y);
+        if (hash(i, 4) > 0.96) {
+          R('#dfe5fb', x - 1, y, 3, 1);
+          R('#dfe5fb', x, y - 1, 1, 3);
+        }
+      }
+      const f = frame % 520;
+      if (starA > 0.6 && f < 9)
+        for (let i = 0; i < 7; i++) {
+          g.globalAlpha = starA * (1 - i / 7);
+          R('#ffffff', W * 0.55 + f * 5 - i * 2, yW * 0.12 + f * 2 - i * 0.8);
+        }
+    }
+    // northern lights on clear, dark, cold-season nights
+    if (starA > 0.75 && (m > 8 || m < 3)) {
+      for (let x = Math.round(W * 0.38); x < W; x++) {
+        const e = Math.sin((Math.PI * (x - W * 0.38)) / (W * 0.62)),
+          ray = 0.55 + 0.45 * Math.sin(x * 0.7 + Math.sin(x * 0.13 + frame * 0.03) * 3);
+        const y0 =
+            yW *
+            (0.56 +
+              0.09 * Math.sin(x * 0.019 + frame * 0.01) +
+              0.04 * Math.sin(x * 0.05 - frame * 0.014)),
+          L = yW * (0.22 + 0.16 * ray) * e;
+        for (let k = 0; k < L; k++) {
+          const q = k / L,
+            y = Math.round(y0 - k);
+          if (q < 0.12 || Math.pow(1 - q, 1.4) * (0.5 + 0.5 * ray) > bay(x, y) * 0.9) {
+            g.globalAlpha = 0.5 * e * (1 - q * 0.7);
+            R(css(mix([166, 227, 161], [180, 150, 240], q)), x, y);
+          }
+        }
+      }
+    }
+    g.globalAlpha = 1;
+
+    // sun and moon cross the right-hand sky
+    const wide0 = !phone();
+    const [rise, set] = SUN[m],
+      p = (sc.t - rise) / (set - rise),
+      q = ((sc.t - set + 24) % 24) / (24 - (set - rise));
+    const arc = (u) => [
+      Math.round(W * (wide0 ? 0.47 + 0.47 * u : 0.14 + 0.72 * u)),
+      Math.round(yW * (0.93 - 0.74 * Math.sin(Math.PI * u))),
+    ];
+    const bodyA = Math.max(0, Math.min(1, 1.25 - wx.cover * 1.25));
+    let body = null;
+    if (p > -0.08 && p < 1.08 && bodyA > 0.05) {
+      const [mx, my] = arc(p),
+        col = mix([255, 232, 150], [250, 170, 120], tw);
+      body = [mx, col];
+      for (let dy = -13; dy <= 13; dy++)
+        for (let dx = -13; dx <= 13; dx++) {
+          const r = Math.hypot(dx, dy);
+          if (r <= 7) {
+            g.globalAlpha = bodyA;
+            R(css(col), mx + dx, my + dy);
+          } else if (r < 13 && bay(mx + dx, my + dy) > (r - 7) / 6 + 0.25) {
+            g.globalAlpha = bodyA * 0.35;
+            R(css(col), mx + dx, my + dy);
+          }
+        }
+    } else if (q > 0 && q < 1 && d < 0.6 && bodyA > 0.05) {
+      const [mx, my] = arc(q);
+      body = [mx, [238, 212, 159]];
+      g.globalAlpha = bodyA * (1 - d / 0.6);
+      for (let dy = -7; dy <= 7; dy++)
+        for (let dx = -7; dx <= 7; dx++)
+          if (dx * dx + dy * dy <= 50 && (dx + 4) ** 2 + (dy - 2) ** 2 > 34)
+            R(dx + dy < -3 ? '#f7ecc4' : '#eed49f', mx + dx, my + dy);
+    }
+    g.globalAlpha = 1;
+
+    // clouds. Fair weather: heaped cumulus in three tones, lit on top, shaded underneath (pink at dusk).
+    // Overcast: scalloped banks of cloud across the top of the sky and nothing loose below them.
+    const cHi = mix(mix([134, 140, 166], [255, 255, 255], d), HZ, 0.08 + gloom * 0.45),
+      cMid = mix(cHi, HZ, 0.32),
+      cLo = mix(mix(cHi, HZ, 0.62), SKY_G[2], tw * 0.5 * (1 - gloom));
+    if (wx.cover > 0.8) {
+      for (let i = 2; i >= 0; i--) {
+        const col = mix(HZ, T('#8a90aa'), 0.8 - i * 0.22),
+          body2 = css(col),
+          lip = css(mix(col, HZ, 0.4)),
+          base = yW * (0.15 + i * 0.13),
+          drift = frame * 0.008 * (i + 1);
+        for (let x = 0; x < W; x++) {
+          const u = x + drift,
+            yb = Math.round(
+              base +
+                Math.abs(Math.sin(u * 0.055 + i * 1.7)) * 4 +
+                Math.abs(Math.sin(u * 0.021 + i * 4)) * 6 +
+                Math.sin(u * 0.008 + i) * 4
+            );
+          R(body2, x, 0, 1, yb - 1);
+          R(lip, x, yb - 1, 1, 2);
+          if ((x + yb) & 1) R(lip, x, yb + 1);
+        }
+      }
+    } else {
+      const nC = Math.round(1 + (wx.cover * W) / 24);
+      for (let i = 0; i < nC; i++) {
+        const wC = 26 + hash(i, 41) * 46,
+          base = Math.round(yW * (0.14 + hash(i, 42) * 0.5)),
+          n = 5 + ((hash(i, 45) * 4) | 0),
+          rmax = (wC / n) * 1.15;
+        const x0 = Math.round(
+            ((hash(i, 44) * (W + 140) + frame * (0.006 + hash(i, 43) * 0.01)) % (W + 140)) - 80
+          ),
+          lobes = [];
+        for (let k = 0; k < n; k++) {
+          const r = Math.max(
+            2,
+            rmax *
+              (0.4 + 0.6 * Math.sin((Math.PI * (k + 0.5)) / n)) *
+              (0.7 + hash(i * 9 + k, 46) * 0.6)
+          );
+          lobes.push([
+            x0 + ((k + 0.5) * wC) / n,
+            base - r * 0.5 - hash(i * 9 + k, 47) * r * 0.7,
+            r,
+          ]);
+        }
+        // one outline for the whole cloud, then shade it top to bottom so no single puff shows through
+        const xa = Math.floor(lobes[0][0] - lobes[0][2]),
+          xb = Math.ceil(lobes[n - 1][0] + lobes[n - 1][2]);
+        g.globalAlpha = 0.7 + d * 0.3;
+        for (let x = xa; x <= xb; x++) {
+          let top = 1e9;
+          for (const [cx, cy, r] of lobes) {
+            const dx = x - cx;
+            if (Math.abs(dx) <= r) top = Math.min(top, cy - Math.sqrt(r * r - dx * dx));
+          }
+          top = Math.round(top);
+          const bot = base - (x - xa < 2 || xb - x < 2 ? 1 : 0),
+            hgt = bot - top;
+          if (hgt < 1) continue;
+          const hi = Math.max(1, Math.round(hgt * 0.42));
+          R(css(cHi), x, top, 1, hi);
+          if (hgt > hi) R(css(cMid), x, top + hi, 1, hgt - hi);
+          if (hgt > 4) {
+            R(css(cLo), x, bot - 2, 1, 2);
+            if ((x + bot) & 1) R(css(cLo), x, bot - 3);
+            if ((x + top) & 1 && hgt > 6) R(css(cMid), x, top + hi - 1);
+          }
+        }
+      }
+    }
+    g.globalAlpha = 1;
+    g.drawImage(terC, 0, 0);
+
+    // the water moves slowly: the same ripples drift and softly brighten and fade, nothing jumps about
+    if (!frozen) {
+      const hi = css(mix(HZ, [255, 255, 255], 0.3)),
+        lake = Math.max(10, hx - 52),
+        nR = Math.round((lake * (H - yW)) / 210);
+      const open = (x, y) => x >= 0 && x < lake && y < fr[x] - 1;
+      for (let i = 0; i < nR; i++) {
+        const y = yW + 3 + Math.round(hash(i, 81) * (H - yW) * 0.5),
+          len = 3 + ((hash(i, 82) * (2 + (y - yW) * 0.22)) | 0);
+        const x = Math.round((hash(i, 83) * lake + frame * 0.02 * (0.4 + hash(i, 84))) % lake);
+        if (!open(x, y) || !open(x + len, y)) continue;
+        g.globalAlpha = 0.1 + 0.28 * (0.5 + 0.5 * Math.sin(frame * 0.035 + hash(i, 85) * 6.28));
+        R(hi, x, y, len, 1);
+      }
+      if (body)
+        for (let y = yW + 2; y < H; y += 2) {
+          // the sun or moon lays a quiet path on the water
+          const wv = 2 + (y - yW) * 0.3,
+            len = 2 + ((y >> 1) % 3),
+            x = Math.round(body[0] + Math.sin(y * 1.7 + frame * 0.03) * wv * 0.5 - len / 2);
+          if (!open(x, y) || !open(x + len, y)) continue;
+          g.globalAlpha = 0.65 * bodyA;
+          R(css(body[1]), x, y, len, 1);
+        }
+      if (starA > 0.3)
+        for (let i = 0; i < W / 5; i++) {
+          const x = (hash(i, 96) * W) | 0,
+            y = yW + 3 + ((hash(i, 97) * (H - yW) * 0.42) | 0);
+          if (open(x, y)) {
+            g.globalAlpha = starA * 0.4 * (0.6 + 0.4 * Math.sin(frame * 0.03 + i));
+            R('#dfe5fb', x, y);
+          }
+        }
+      g.globalAlpha = 1;
+    }
+    // smoke whenever someone is up
+    if (st.left || st.right || (sc.temp < 8 && !st.asleep)) {
+      const sm = T('#eceef6');
+      for (let k = 0; k < 6; k++) {
+        const ph = (frame / 3 + k * 4) % 24,
+          x = hx + 35 + Math.sin((ph + k) * 0.5) * 2 + ph * (gloom > 0.8 ? 0.7 : 0.3),
+          y = gy - 44 - ph,
+          sz = 1 + ((ph / 7) | 0);
+        g.globalAlpha = (1 - ph / 24) * 0.7;
+        R(css(sm), x, y, sz + 1, sz);
+      }
+      g.globalAlpha = 1;
+    }
+    // fireflies, falling leaves
+    if (!snowy && (season === 'summer' || m === 4) && d < 0.45 && wx.gloom < 0.8)
+      for (let i = 0; i < 16; i++) {
+        const x = W * (0.3 + hash(i, 51) * 0.65) + Math.sin(frame * 0.05 + i) * 3,
+          y =
+            fr[Math.min(W - 1, Math.max(0, x | 0))] -
+            2 -
+            hash(i, 52) * 16 +
+            Math.cos(frame * 0.04 + i * 2) * 2;
+        if ((((frame / 5) | 0) + i) % 5 > 1) {
+          g.globalAlpha = 0.9;
+          R(css(LIT_HI), x, y);
+        }
+      }
+    if (season === 'autumn' && leaf && !snowy)
+      for (let i = 0; i < 5; i++) {
+        const ph = (frame * 0.35 + i * 9) % 40;
+        g.globalAlpha = 0.9;
+        R(
+          css(T(leaf[i % 2])),
+          bx - 6 + i * 3 + Math.sin(ph * 0.3 + i) * 3 - ph * 0.15,
+          bBase - 26 + ph
+        );
+      }
+    g.globalAlpha = 1;
+
+    // the little person
+    if (manual !== true) guyTick();
+    guy.box = null;
+    if (guy.out && guy.x >= 0) {
+      const cx = Math.round(guy.x),
+        fy = Math.round(guy.y),
+        ice = guyOnIce(),
+        walking = guy.hold > 0 ? keys.size > 0 : guy.wait === 0,
+        dr = guy.dir;
+      const f = !walking
+        ? 0
+        : ice
+          ? Math.floor(guy.step / 3) & 1
+            ? 3
+            : 1
+          : Math.floor(guy.step / 1.6) & 3;
+      const cold = season === 'winter',
+        busy = !walking && !ice && guy.hold <= 0 && season !== 'winter',
+        face = busy ? 's' : guy.face;
+      const C = (h) => css(T(h)),
+        pal = {
+          h: C('#7a4a34'),
+          H: C('#553024'),
+          i: C('#9a6444'),
+          s: C('#f0c39a'),
+          S: C('#d39c78'),
+          y: C(cold ? '#3f8f9a' : '#e3a92f'),
+          Y: C(cold ? '#2f6f7c' : '#b98024'),
+          l: C(cold ? '#58a9b2' : '#f3c95c'),
+          t: C('#56607f'),
+          p: C('#2f3140'),
+          P: C('#484b5e'),
+          b: C('#7a5a44'),
+          c: C('#dba63c'),
+          C: C('#b5822c'),
+          w: C('#f4f5f8'),
+        };
+      g.globalAlpha = 0.22;
+      R('#0b0c16', cx - 3, fy, 7, 1);
+      R('#0b0c16', cx - 2, fy + 1, 5, 1);
+      g.globalAlpha = 1;
+      if (ice) {
+        R(C('#e6ebf7'), cx - 3, fy, 3, 1);
+        R(C('#e6ebf7'), cx + 1, fy, 3, 1);
+      }
+      GUY_TOP[face].concat(GUY_LEGS[face][f]).forEach((row, j) => {
+        for (let i = 0; i < 9; i++) {
+          let ch = row[i];
+          if (ch === '.') continue;
+          if (cold && j === 5 && (ch === 's' || ch === 'S')) ch = 'w'; // winter: a mustard beanie over the hair, a scarf at the neck
+          R(pal[ch], cx - 4 + (face === 's' && dr < 0 ? 8 - i : i), fy - 17 + j);
+        }
+      });
+      // winter: a knitted beanie, a rounded crown over a ribbed cuff, pulled down to the fringe
+      if (cold)
+        GUY_HAT.forEach((row, j) => {
+          for (let i = 0; i < 9; i++)
+            if (row[i] !== '.')
+              R(pal[row[i]], cx - 4 + (face === 's' && dr < 0 ? 8 - i : i), fy - 18 + j);
+        });
+      if (busy) {
+        if (season === 'spring' || season === 'summer') {
+          R(C('#9da3b8'), cx + dr * 4 - (dr < 0 ? 1 : 0), fy - 7, 2, 2);
+          R(C('#8aadf4'), cx + dr * 5, fy - 5 + (frame % 3), 1, 1);
+        } else if (season === 'autumn') {
+          R(C('#8a5a44'), cx + dr * 4, fy - 10, 1, 10);
+          R(C('#8a5a44'), cx + dr * 4 - 1, fy, 3, 1);
+        }
+      }
+      guy.box = [cx - 5, fy - 19, 11, 21];
+    }
+
+    // weather
+    if (sc.wx === 'rain') {
+      // two layers of thin, steep streaks: far ones shorter and fainter, near ones longer. Nothing is drawn on the ground.
+      const col = css(mix(HZ, [200, 212, 245], 0.6)),
+        tr = performance.now() / 1000;
+      for (let layer = 0; layer < 2; layer++) {
+        // few, faint and all at one speed per layer: many bright drops at mixed speeds make the whole picture shimmer
+        const n = (W * H) / (layer ? 800 : 480),
+          len = layer ? 7 : 5,
+          sp = layer ? 210 : 150;
+        g.globalAlpha = layer ? 0.3 : 0.15;
+        for (let i = 0; i < n; i++) {
+          const y = (hash(i, 62 + layer) * H + tr * sp) % H;
+          R(col, (hash(i, 61 + layer) * (W + 40) - y * 0.16 + W + 40) % (W + 40), y, 1, len);
+        }
+      }
+    }
+    if (sc.wx === 'snow') {
+      const n = (W * H) / 300;
+      for (let i = 0; i < n; i++) {
+        const big = hash(i, 71) > 0.82,
+          v = 0.3 + hash(i, 72) * 0.5 + (big ? 0.3 : 0);
+        g.globalAlpha = big ? 0.95 : 0.75;
+        R(
+          '#ffffff',
+          (hash(i, 73) * W + Math.sin(frame * 0.07 + i) * 2.5 + frame * 0.12 + W) % W,
+          (hash(i, 74) * H + frame * v) % H,
+          big ? 2 : 1,
+          big ? 2 : 1
+        );
+      }
+    }
+    if (sc.wx === 'fog') {
+      const fogC = css(mix(HZ, [235, 238, 246], d * 0.6));
+      for (let b = 0; b < 5; b++) {
+        const yb = yW - H * 0.05 + b * H * 0.055;
+        for (let x = 0; x < W; x++) {
+          const hh = Math.round(
+            H * 0.022 * (1.2 + Math.sin(x * 0.027 + b * 2 + frame * 0.008 * (b % 2 ? 1 : -1)))
+          );
+          g.globalAlpha = 0.2 + (bay(x, b) < 0.5 ? 0.05 : 0);
+          R(fogC, x, yb - hh, 1, hh * 2);
+        }
+      }
+      g.globalAlpha = 0.22;
+      R(fogC, 0, yW * 0.55, W, H);
+    }
+    g.globalAlpha = 1;
+  }
+
+  /* ===== the live line, and the mockup controls ===== */
+  const $ = (id) => document.getElementById(id);
+  function refresh() {
+    const sc = now(),
+      d = daylight(sc.t, sc.month);
+    const say = (id, v) => {
+      const el = $(id);
+      if (el) el.textContent = v;
+    };
+    $('pvAP').textContent = d >= 0.5 ? 'Day' : 'Night';
+    $('pvLive').hidden = sc.live;
+    $('mock').dataset.custom = String(!sc.live);
+    $('mock').innerHTML = d >= 0.5 ? SUN_I : MOON_I;
+    try {
+      if (sc.live) sessionStorage.removeItem('tdh-scene');
+      else
+        sessionStorage.setItem(
+          'tdh-scene',
+          JSON.stringify({ t: sc.t, month: sc.month, wx: sc.wx, temp: sc.temp })
+        );
+    } catch (e) {}
+    document
+      .querySelectorAll('#pvSeason button')
+      .forEach((b) =>
+        b.setAttribute('aria-pressed', String(SEASON[+b.dataset.month] === SEASON[sc.month]))
+      );
+    document
+      .querySelectorAll('#pvWx button')
+      .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.wx === sc.wx)));
+    draw();
+    setDial(sc.t);
+  }
+  const TYPICAL = { 0: -3, 3: 9, 6: 21, 9: 10 };
+  const manual = () => {
+    now();
+    scene.live = false;
+  };
+  $('pvLive').addEventListener('click', () => {
+    scene.live = true;
+    refresh();
+  });
+  /* the clock: an ordinary face you wind by dragging the hour hand around it. */
+  const dial = $('dial'),
+    dg = dial.getContext('2d');
+  // plotted circles: for a radius, how far each row reaches from the centre. Concentric ones give clean, even rings.
+  const discRows = (R) => {
+    const half = new Array(R + 1).fill(-1);
+    let x = R,
+      y = 0,
+      err = 1 - R;
+    while (x >= y) {
+      half[y] = Math.max(half[y], x);
+      half[x] = Math.max(half[x], y);
+      y++;
+      if (err < 0) err += 2 * y + 1;
+      else {
+        x--;
+        err += 2 * (y - x) + 1;
+      }
+    }
+    return half;
+  };
+  const DISCS = [15, 14, 12, 11].map((R) => [R, discRows(R)]);
+  const inDisc = (k, dx, dy) => {
+    const [R, half] = DISCS[k];
+    return Math.abs(dy) <= R && Math.abs(dx) <= half[Math.abs(dy)];
+  };
+  // the clock keeps one set of colours in every flavour: it is an object, not a surface
+  const CLK = {
+    out: '#5b6078',
+    rim: '#8087a2',
+    rimLit: '#b8c0e0',
+    face: '#dce0f2',
+    shade: '#b8c0e0',
+    tick: '#8087a2',
+    hand: '#363a4f',
+    minute: '#6e738d',
+  }; // mid tones only, no black: it has to sit on light and dark plates alike
+  function setDial(t) {
+    const c = 16,
+      P = (col, x, y) => {
+        dg.fillStyle = col;
+        dg.fillRect(x, y, 1, 1);
+      };
+    dg.clearRect(0, 0, 33, 33);
+    // from the outside in: a dark outline, a two-cell rim lit from the upper left, a dark inner line, then the face with a shaded lower right
+    for (let dy = -15; dy <= 15; dy++)
+      for (let dx = -15; dx <= 15; dx++) {
+        if (!inDisc(0, dx, dy)) continue;
+        P(
+          !inDisc(1, dx, dy)
+            ? CLK.out
+            : !inDisc(2, dx, dy)
+              ? dx + dy < -9
+                ? CLK.rimLit
+                : CLK.rim
+              : !inDisc(3, dx, dy)
+                ? CLK.out
+                : Math.hypot(dx + 3, dy + 3) > 11.2
+                  ? CLK.shade
+                  : CLK.face,
+          c + dx,
+          c + dy
+        );
+      }
+    [
+      [0, -10],
+      [10, 0],
+      [0, 10],
+      [-10, 0],
+    ].forEach(([dx, dy]) => P(CLK.tick, c + dx, c + dy));
+    // Hands only ever point at the twelve hour marks. At this size just three slopes draw cleanly (straight, one-in-two, two-in-one),
+    // and turned through the four quarters they give exactly twelve crisp positions, so a hand never looks bent.
+    const hand = (k, len, col) => {
+      const b = k % 3,
+        q = Math.floor(k / 3),
+        n = b ? Math.round(len / 1.118) : len;
+      for (let i = 1; i <= n; i++) {
+        let x = b === 0 ? 0 : b === 1 ? Math.floor(i / 2) : i,
+          y = b === 2 ? -Math.floor(i / 2) : -i;
+        for (let r = 0; r < q; r++) [x, y] = [-y, x];
+        P(col, c + x, c + y);
+      }
+    };
+    hand(Math.floor((t % 1) * 12 + 1e-6) % 12, 10, CLK.minute);
+    hand(Math.floor((t % 12) + 1e-6) % 12, 6, CLK.hand); // the hour hand stays on its hour until the next one starts; rounding it made 7:40 read as 8:40
+    [
+      [0, 0],
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ].forEach(([dx, dy]) => P(CLK.hand, c + dx, c + dy)); // the hub
+    dial.setAttribute('aria-valuetext', fmtT(t));
+  }
+  /* winding: the hour hand points at the pointer. Of the two times of day that put it there, the one nearer the current time wins,
+     so going round twice goes through a whole day. The minute hand just follows along. */
+  let winding = false;
+  const windTo = (e) => {
+    const r = dial.getBoundingClientRect(),
+      a = Math.atan2(e.clientX - r.left - r.width / 2, -(e.clientY - r.top - r.height / 2));
+    const h12 = ((((a / (2 * Math.PI)) * 12 + 0.5) % 12) + 12) % 12,
+      cur = now().t; // half an hour either side of a mark belongs to that hour, so the hand sits under the pointer
+    let d = (h12 - (cur % 12) + 12) % 12;
+    if (d > 6) d -= 12;
+    const t = (((Math.round((cur + d) * 12) / 12) % 24) + 24) % 24;
+    if (t !== scene.t || scene.live) {
+      manual();
+      scene.t = t;
+      refresh();
+    }
+  };
+  dial.addEventListener('pointerdown', (e) => {
+    dial.setPointerCapture(e.pointerId);
+    winding = true;
+    dial.style.cursor = 'grabbing';
+    windTo(e);
+  });
+  dial.addEventListener('pointermove', (e) => {
+    if (winding) windTo(e);
+  });
+  const windEnd = () => {
+    winding = false;
+    dial.style.cursor = '';
+  };
+  dial.addEventListener('pointerup', windEnd);
+  dial.addEventListener('pointercancel', windEnd);
+  $('pvAP').addEventListener('click', () => {
+    const sc = now(),
+      light = daylight(sc.t, sc.month) >= 0.5;
+    manual();
+    scene.t = light ? 0 : 12;
+    refresh();
+  });
+  dial.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 0.5, ArrowUp: 0.5, ArrowLeft: -0.5, ArrowDown: -0.5 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    manual();
+    scene.t = (scene.t + step + 24) % 24;
+    refresh();
+  });
+  $('pvSeason').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    manual();
+    scene.month = +b.dataset.month;
+    scene.temp = TYPICAL[scene.month];
+    refresh();
+  });
+  $('pvWx').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    manual();
+    scene.wx = b.dataset.wx;
+    if (scene.wx === 'snow') scene.temp = Math.min(scene.temp, 1);
+    else if (scene.temp <= 1 && SEASON[scene.month] !== 'winter')
+      scene.temp = TYPICAL[scene.month] ?? 9;
+    if (scene.wx === 'rain' && scene.temp <= 1) scene.temp = 3;
+    refresh();
+  });
+
+  new ResizeObserver(draw).observe(box);
+  /* a visitor's own setting lasts for the visit */
+  try {
+    const saved = JSON.parse(sessionStorage.getItem('tdh-scene') || 'null');
+    if (saved && typeof saved.t === 'number') {
+      now();
+      scene.live = false;
+      Object.assign(scene, saved);
+    }
+  } catch (e) {}
+  refresh();
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  setInterval(
+    () => {
+      if (document.hidden) return;
+      frame++;
+      draw();
+    },
+    calm ? 20000 : 150
+  );
+  setInterval(() => {
+    if (scene.live) refresh();
+  }, 30000);
+  /* rain falls fast, so while it rains the picture redraws more often */
+  setInterval(() => {
+    if (!calm && !document.hidden && stat && stat.sc.wx === 'rain') draw(true);
+  }, 40);
+  /* walking the little person, and opening About by clicking them */
+  let guyTimer = 0;
+  addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (
+      !'wasd'.includes(k) ||
+      k.length !== 1 ||
+      e.ctrlKey ||
+      e.metaKey ||
+      e.altKey ||
+      /INPUT|TEXTAREA/.test(document.activeElement.tagName) ||
+      document.body.dataset.kind !== 'home'
+    )
+      return;
+    keys.add(k);
+    if (!guyTimer) guyTimer = setInterval(guyManual, 33);
+  });
+  const guyStop = (k) => {
+    if (k) keys.delete(k);
+    else keys.clear();
+    if (!keys.size && guyTimer) {
+      clearInterval(guyTimer);
+      guyTimer = 0;
+    }
+  };
+  addEventListener('keyup', (e) => guyStop(e.key.toLowerCase()));
+  addEventListener('blur', () => guyStop());
+  const guyHit = (e) => {
+    if (!guy.box) return false;
+    const r = cv.getBoundingClientRect(),
+      x = (e.clientX - r.left) / S,
+      y = (e.clientY - r.top) / S,
+      b = guy.box;
+    return x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3];
+  };
+  box.addEventListener('click', (e) => {
+    if (guyHit(e) && box.dataset.about) location.href = box.dataset.about;
+  });
+  box.addEventListener('mousemove', (e) => {
+    box.style.cursor = guyHit(e) ? 'pointer' : '';
+  });
+
+  /* keys: Escape closes the panel back to the picture, "/" opens search */
+  const home = box.dataset.home,
+    searchUrl = box.dataset.search;
+  document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || document.querySelector('dialog[open]')) return;
+    const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName ?? '');
+    if (e.key === 'Escape' && document.body.dataset.kind === 'page' && !typing && home)
+      location.href = home;
+    else if (e.key === '/' && !typing && searchUrl && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      location.href = searchUrl;
+    }
+  });
+}

@@ -1,14 +1,14 @@
 const ui = {
-  backLink: '← All Field Notes',
+  backLink: '← Blog',
   readingTime: (n: number) => `${n} min read`,
   updated: 'Updated',
   relatedPosts: 'Related',
-  allPosts: 'All Field Notes →',
+  allPosts: 'All posts →',
   blogEyebrow: 'Building & writing',
-  blogTitle: 'Field Notes',
+  blogTitle: 'Blog',
   heroTitle: 'Tiny Dev House',
   heroTitleLine2: '',
-  viewAll: 'All Field Notes →',
+  viewAll: 'All posts →',
   readLink: 'Read →',
   postFeed: {
     all: 'All',

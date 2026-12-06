@@ -1,22 +1,13 @@
 ---
-import '../styles/pages/about.css';
 import config from '../../astro-theme-config';
-import BaseLayout from '../layouts/BaseLayout.astro';
 import profilePhoto from '../assets/profile.jpeg';
+import BaseLayout from '../layouts/BaseLayout.astro';
 
-const profileImageUrl = config.about.profileImage.trim() || profilePhoto.src;
-const profileName = config.about.name;
-const profileRole = config.about.role;
-const profileLocation = config.about.location;
-const profileInterests = config.about.interests;
-const profileLead = config.about.lead;
-const profileLeadParagraphs = Array.isArray(profileLead) ? profileLead : [profileLead];
-const [headlineFirst, headlineSecond] = config.about.headline;
-const statementLabel = config.about.statementLabel;
-const statementTitle = config.about.statementTitle;
-const statement = config.about.statement;
-const statementParagraphs = Array.isArray(statement) ? statement : [statement];
-const principles = config.about.principles;
+const about = config.about;
+const profileImageUrl = about.profileImage.trim() || profilePhoto.src;
+const leadParagraphs = Array.isArray(about.lead) ? about.lead : [about.lead];
+const [headlineFirst, headlineSecond] = about.headline;
+const statementParagraphs = Array.isArray(about.statement) ? about.statement : [about.statement];
 const socialLabels: Record<string, string> = {
   website: 'Website',
   github: 'GitHub',
@@ -25,42 +16,36 @@ const socialLabels: Record<string, string> = {
   mastodon: 'Mastodon',
   email: 'Email',
 };
-const profileLinks = Object.entries(config.social)
+const links = Object.entries(config.social)
   .map(([key, value]) => ({
     label: socialLabels[key] ?? key,
     href: key === 'email' && value ? `mailto:${value}` : value,
   }))
   .filter((link) => link.href);
+const external = (href: string) => /^https?:/.test(href);
 ---
 
-<BaseLayout title="About" description={profileLeadParagraphs[0]}>
-  <main id="main-content" class="about-main page-shell">
+<BaseLayout title="About" description={leadParagraphs[0]}>
+  <main id="main-content" class="tdh-content">
+    <!-- The studio on the left, the person behind it on the right. -->
     <section class="about-hero" aria-labelledby="about-title">
       <div class="about-intro">
         <p class="section-label">About</p>
-        <h1 id="about-title" class="about-title">
+        <h1 id="about-title" class="tdh-title">
           {headlineFirst}<br />
           {headlineSecond}
         </h1>
-        <div class="about-lead">
-          {profileLeadParagraphs.map((paragraph) => <p>{paragraph}</p>)}
-        </div>
+        {leadParagraphs.map((paragraph) => <p class="tdh-lede">{paragraph}</p>)}
       </div>
 
-      <aside class="profile-panel" aria-label="Profile preview">
-        <figure
-          class="profile-media"
-          data-dither-portrait
-          data-dither-grid-size="1"
-          data-dither-primary="var(--bg-primary)"
-          data-dither-secondary="var(--label-primary)"
-          data-dither-threshold="0.5"
-        >
+      <aside class="profile" aria-label="Profile">
+        <!-- the photo is redrawn as a two-colour dither by src/scripts/dither-portrait.ts -->
+        <figure class="profile-media" data-dither-portrait data-dither-cell="1">
           <img
             src={profileImageUrl}
-            width="720"
-            height="720"
-            alt={`${profileName} profile portrait`}
+            width="264"
+            height="264"
+            alt={`Portrait of ${about.name}`}
             loading="eager"
             referrerpolicy="no-referrer"
           />
@@ -68,29 +53,29 @@ const profileLinks = Object.entries(config.social)
         </figure>
 
         <div class="profile-summary">
-          <p class="profile-name">{profileName}</p>
-          <p class="profile-role">{profileRole}</p>
+          <h2 class="tdh-heading">{about.name}</h2>
+          <p class="profile-role">{about.role}</p>
         </div>
 
         <dl class="profile-meta">
           <div>
             <dt>Location</dt>
-            <dd>{profileLocation}</dd>
+            <dd>{about.location}</dd>
           </div>
           <div>
             <dt>Interests</dt>
-            <dd>{profileInterests}</dd>
+            <dd>{about.interests}</dd>
           </div>
           {
-            profileLinks.length > 0 && (
+            links.length > 0 && (
               <div>
                 <dt>Links</dt>
                 <dd class="profile-links">
-                  {profileLinks.map((link) => (
+                  {links.map((link) => (
                     <a
                       href={link.href}
-                      target={link.href.startsWith('mailto:') ? undefined : '_blank'}
-                      rel={link.href.startsWith('mailto:') ? undefined : 'noopener'}
+                      target={external(link.href) ? '_blank' : undefined}
+                      rel={external(link.href) ? 'noopener' : undefined}
                     >
                       {link.label}
                     </a>
@@ -103,27 +88,25 @@ const profileLinks = Object.entries(config.social)
       </aside>
     </section>
 
-    <section class="about-section about-statement" aria-labelledby="about-statement">
-      <p class="section-label">{statementLabel}</p>
-      <div>
-        <h2 id="about-statement" class="section-heading">
-          {statementTitle}
-        </h2>
+    <section class="about-section" aria-labelledby="about-statement">
+      <p class="section-label">{about.statementLabel}</p>
+      <div class="prose">
+        <h2 id="about-statement">{about.statementTitle}</h2>
         {statementParagraphs.map((paragraph) => <p>{paragraph}</p>)}
       </div>
     </section>
 
     {
-      principles.length > 0 && (
+      about.principles.length > 0 && (
         <section class="about-section" aria-labelledby="about-principles">
-          <p class="section-label">Principles</p>
-          <ol id="about-principles" class="principles-list">
-            {principles.map((principle) => (
+          <p class="section-label" id="about-principles">
+            Principles
+          </p>
+          <ol class="principles-list" aria-labelledby="about-principles">
+            {about.principles.map((principle) => (
               <li>
-                <div>
-                  <strong>{principle.title}</strong>
-                  <span>{principle.body}</span>
-                </div>
+                <h3 class="tdh-heading">{principle.title}</h3>
+                <p>{principle.body}</p>
               </li>
             ))}
           </ol>
@@ -134,109 +117,190 @@ const profileLinks = Object.entries(config.social)
 </BaseLayout>
 
 <script>
-  const matrix = [
-    [0, 8, 2, 10],
-    [12, 4, 14, 6],
-    [3, 11, 1, 9],
-    [15, 7, 13, 5],
-  ];
+  import { mountDitherPortraits } from '../scripts/dither-portrait';
+  import { onReady } from '../scripts/mount';
 
-  const parseColor = (value: string) => {
-    const probe = document.createElement('span');
-    probe.style.color = value;
-    document.body.append(probe);
-    const color = getComputedStyle(probe).color;
-    probe.remove();
+  onReady(mountDitherPortraits);
+</script>
 
-    const channels = color.match(/\d+(\.\d+)?/g)?.map(Number) ?? [0, 0, 0];
-    return channels.slice(0, 3);
-  };
+<style>
+  /* small green label that names a part of the page */
+  .section-label {
+    margin: 0;
+    color: var(--green);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 24px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
 
-  const drawPortrait = (figure: Element) => {
-    const image = figure.querySelector('img');
-    const canvas = figure.querySelector('canvas');
+  .about-hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 264px;
+    gap: var(--space-12);
+    align-items: start;
+  }
 
-    if (!(image instanceof HTMLImageElement) || !(canvas instanceof HTMLCanvasElement)) return;
+  .about-intro {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
 
-    const paint = () => {
-      figure.removeAttribute('data-dither-failed');
+  /* the person: portrait, name, one line, then the small details */
+  .profile {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
 
-      try {
-        const rect = figure.getBoundingClientRect();
-        const size = Math.max(1, Math.round(Math.min(rect.width, rect.height)));
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const step = Number(figure.getAttribute('data-dither-grid-size')) || 1;
-        const threshold = Number(figure.getAttribute('data-dither-threshold')) || 0.45;
-        const width = Math.round(size * dpr);
-        const height = Math.round(size * dpr);
+  .profile-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    margin: 0;
+    overflow: hidden;
+    background: var(--paper-sunk);
+  }
 
-        canvas.width = width;
-        canvas.height = height;
+  .profile-media img,
+  .profile-media canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 
-        const scratch = document.createElement('canvas');
-        scratch.width = Math.ceil(width / step);
-        scratch.height = Math.ceil(height / step);
+  .profile-media canvas {
+    position: absolute;
+    inset: 0;
+    image-rendering: pixelated;
+    opacity: 0;
+  }
 
-        const source = scratch.getContext('2d', { willReadFrequently: true });
-        const target = canvas.getContext('2d');
-        if (!source || !target) throw new Error('Could not create portrait canvas context.');
+  .profile-media[data-dither-portrait] img {
+    opacity: 0;
+  }
 
-        const cropSize = Math.min(image.naturalWidth, image.naturalHeight);
-        const sx = (image.naturalWidth - cropSize) / 2;
-        const sy = (image.naturalHeight - cropSize) / 2;
+  .profile-media[data-dither-ready='true'] canvas,
+  .profile-media[data-dither-failed='true'] img {
+    opacity: 1;
+  }
 
-        source.drawImage(image, sx, sy, cropSize, cropSize, 0, 0, scratch.width, scratch.height);
+  .profile-summary {
+    padding-top: var(--space-4);
+    border-top: var(--line) solid var(--rule);
+  }
 
-        const pixels = source.getImageData(0, 0, scratch.width, scratch.height).data;
-        const primary = parseColor(
-          figure.getAttribute('data-dither-primary') || 'var(--bg-primary)'
-        );
-        const secondary = parseColor(
-          figure.getAttribute('data-dither-secondary') || 'var(--label-primary)'
-        );
-        const output = target.createImageData(width, height);
+  .profile-role {
+    margin: var(--space-1) 0 0;
+    color: var(--ink-soft);
+    font-size: 15px;
+    line-height: 24px;
+  }
 
-        for (let y = 0; y < height; y += 1) {
-          for (let x = 0; x < width; x += 1) {
-            const sampleX = Math.floor(x / step);
-            const sampleY = Math.floor(y / step);
-            const sample = (sampleY * scratch.width + sampleX) * 4;
-            const luma =
-              (pixels[sample] * 0.299 + pixels[sample + 1] * 0.587 + pixels[sample + 2] * 0.114) /
-              255;
-            const bayer = (matrix[sampleY % 4][sampleX % 4] + 0.5) / 16;
-            const dithered = luma + (bayer - 0.5) * 0.32;
-            const color = dithered < threshold ? primary : secondary;
-            const index = (y * width + x) * 4;
+  .profile-meta {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: 0;
+    font-size: 13px;
+    line-height: 21px;
+  }
 
-            output.data[index] = color[0];
-            output.data[index + 1] = color[1];
-            output.data[index + 2] = color[2];
-            output.data[index + 3] = 255;
-          }
-        }
+  .profile-meta > div {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: var(--space-3);
+  }
 
-        target.putImageData(output, 0, 0);
-        figure.setAttribute('data-dither-ready', 'true');
-      } catch {
-        figure.removeAttribute('data-dither-ready');
-        figure.setAttribute('data-dither-failed', 'true');
-      }
-    };
+  .profile-meta dt {
+    color: var(--ink);
+    font-weight: 600;
+  }
 
-    if (image.complete) {
-      paint();
-    } else {
-      image.addEventListener('load', paint, { once: true });
+  .profile-meta dd {
+    margin: 0;
+    color: var(--ink-soft);
+  }
+
+  .profile-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+  }
+
+  .profile-links a {
+    color: var(--ink);
+    font-weight: 600;
+    text-decoration-thickness: 2px;
+    text-underline-offset: var(--line);
+  }
+
+  .profile-links a:hover {
+    color: var(--link);
+  }
+
+  /* a label on the left, what it names on the right */
+  .about-section {
+    display: grid;
+    grid-template-columns: 132px minmax(0, 1fr);
+    gap: var(--space-8);
+    padding-top: var(--space-12);
+    border-top: var(--line) dotted var(--rule);
+  }
+
+  /* the first heading lines up with its label */
+  .about-section .prose > :first-child {
+    margin-top: 0;
+  }
+
+  .principles-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-8);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: principle;
+  }
+
+  .principles-list li {
+    position: relative;
+    padding-left: var(--space-8);
+    counter-increment: principle;
+  }
+
+  .principles-list li::before {
+    position: absolute;
+    top: var(--space-1);
+    left: 0;
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 24px;
+    content: counter(principle);
+  }
+
+  .principles-list p {
+    margin: var(--space-2) 0 0;
+    color: var(--ink-soft);
+  }
+
+  @media (max-width: 760px) {
+    .about-hero,
+    .about-section {
+      grid-template-columns: minmax(0, 1fr);
     }
 
-    window.addEventListener('resize', paint);
+    .about-section {
+      gap: var(--space-4);
+    }
 
-    new MutationObserver(paint).observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme'],
-    });
-  };
-
-  document.querySelectorAll('[data-dither-portrait]').forEach(drawPortrait);
-</script>
+    .profile-media {
+      max-width: 264px;
+    }
+  }
+</style>

@@ -1,7 +1,11 @@
 /* ============================================================
    Design Tokens
    Part 1: base scale tokens (type, spacing, radius, motion, layout).
-   Part 2: Catppuccin flavor maps -> semantic color variables.
+   Part 2: Catppuccin flavor maps, one per tone of day -> semantic color variables.
+
+   The site has no light/dark switch. `data-tone` on <html> follows the living
+   scene's time of day: day = Latte, dusk (and dawn) = Frappé, night = Macchiato,
+   late (after bedtime) = Mocha. Everything sits on a 3px grid, one scene pixel.
    ============================================================ */
 
 /* ------------------------------------------------------------
@@ -9,10 +13,13 @@
    ------------------------------------------------------------ */
 :root {
   /* Font Families */
-  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: 'IBM Plex Mono', 'SFMono-Regular', ui-monospace, monospace;
-  --font-display: var(--font-mono);
-  --font-title: var(--font-mono);
+  --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: 'Geist Mono', 'SFMono-Regular', ui-monospace, monospace;
+  /* The pixel face is rationed: page titles (52px) and headings (26px) only. */
+  --font-px: 'Geist Pixel', 'Geist Mono', ui-monospace, monospace;
+  --font-read: var(--font-sans);
+  --font-display: var(--font-px);
+  --font-title: var(--font-px);
 
   /* Type Scale */
   --text-large-title: 2.125rem;
@@ -45,31 +52,33 @@
   --tracking-wide: 0.025em;
 
   /* ------------------------------------------------------------
-     SPACING — 4pt base grid
+     SPACING — multiples of the 3px unit (one scene pixel)
      ------------------------------------------------------------ */
-  --space-1: 0.25rem; /* 4pt */
-  --space-2: 0.5rem; /* 8pt */
-  --space-3: 0.75rem; /* 12pt */
-  --space-4: 1rem; /* 16pt */
-  --space-5: 1.25rem; /* 20pt */
-  --space-6: 1.5rem; /* 24pt */
-  --space-8: 2rem; /* 32pt */
-  --space-10: 2.5rem; /* 40pt */
-  --space-12: 3rem; /* 48pt */
-  --space-16: 4rem; /* 64pt */
-  --space-20: 5rem; /* 80pt */
-  --space-24: 6rem; /* 96pt */
+  --line: 3px; /* every outline, border, divider and leader */
+  --space-1: 3px;
+  --space-2: 6px;
+  --space-3: 9px;
+  --space-4: 12px;
+  --space-5: 15px;
+  --space-6: 18px;
+  --space-8: 24px;
+  --space-10: 30px;
+  --space-12: 36px;
+  --space-16: 48px;
+  --space-20: 60px;
+  --space-24: 72px;
 
   /* ------------------------------------------------------------
      BORDER RADIUS
      ------------------------------------------------------------ */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 8px;
-  --radius-2xl: 8px;
-  --radius-full: 9999px;
+  /* Nothing is rounded. Raised pieces get a stepped corner instead. */
+  --radius-xs: 0;
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-2xl: 0;
+  --radius-full: 0;
 
   /* ------------------------------------------------------------
      MOTION
@@ -86,8 +95,8 @@
   /* ------------------------------------------------------------
      LAYOUT
      ------------------------------------------------------------ */
-  --max-width-content: 784px;
-  --max-width-wide: 880px;
+  --max-width-content: 720px;
+  --max-width-wide: 920px;
   --site-shell-width: var(--max-width-content);
   --site-shell-padding: var(--space-6);
   --site-shell-padding-mobile: var(--space-4);
@@ -97,9 +106,7 @@
 /* Catppuccin flavor maps: each theme defines the raw ctp-* palette,
    then the final :root block maps those onto the semantic UI variables
    (--bg-*, --label-*, --fill-*, --color-*) used across the site. */
-:root,
-[data-theme='latte'],
-[data-theme='light'] {
+:root[data-tone='day'] {
   color-scheme: light;
 
   --ctp-rosewater: #dc8a78;
@@ -130,7 +137,7 @@
   --ctp-crust: #dce0e8;
 }
 
-[data-theme='frappe'] {
+:root[data-tone='dusk'] {
   color-scheme: dark;
 
   --ctp-rosewater: #f2d5cf;
@@ -161,7 +168,8 @@
   --ctp-crust: #232634;
 }
 
-[data-theme='macchiato'] {
+:root,
+:root[data-tone='night'] {
   color-scheme: dark;
 
   --ctp-rosewater: #f4dbd6;
@@ -192,8 +200,7 @@
   --ctp-crust: #181926;
 }
 
-[data-theme='mocha'],
-[data-theme='dark'] {
+:root[data-tone='late'] {
   color-scheme: dark;
 
   --ctp-rosewater: #f5e0dc;
@@ -258,4 +265,58 @@
   --btn-glass-bg: color-mix(in srgb, var(--label-primary) 8%, transparent);
   --btn-glass-border: color-mix(in srgb, var(--label-primary) 14%, transparent);
   --btn-glass-color: var(--label-primary);
+
+  /* Design-system roles. Components use these, never a raw ctp colour. */
+  --paper: var(--ctp-base); /* reading ground: inside the panel */
+  --paper-sunk: var(--ctp-mantle); /* wells inside the panel */
+  --plate: var(--ctp-surface0); /* raised pieces on the scene */
+  --plate-lip: var(--ctp-mantle);
+  --ink: var(--ctp-text);
+  --ink-soft: var(--ctp-subtext0);
+  --rule: var(--ctp-surface1);
+  --outline: var(--ctp-crust);
+  --slate: var(--ctp-surface1); /* the panel's frame band; never carries text */
+  --slate-deep: var(--ctp-mantle); /* resting tabs, hovered slots */
+  --green: var(--ctp-green); /* the one accent: primary action and links */
+  --green-deep: color-mix(in srgb, var(--ctp-green) 82%, var(--ctp-crust));
+  --on-green: #181926;
+  --link: var(--green);
+  --yellow: var(--ctp-yellow); /* the waffle icon only */
+  --yellow-deep: color-mix(in srgb, var(--ctp-yellow) 78%, var(--ctp-crust));
+  --focus: var(--ctp-lavender);
+  --scene: #22253d; /* stand-in for the picture before the canvas paints */
+  --shade: color-mix(in srgb, var(--ctp-crust) 55%, transparent); /* hard pixel shadow */
+  --veil: color-mix(
+    in srgb,
+    var(--ctp-crust) 63%,
+    transparent
+  ); /* dims the scene behind the panel */
+}
+
+/* Where a flavour needs a different step of its palette to keep contrast. */
+/* stylelint-disable-next-line no-duplicate-selectors */
+:root[data-tone='late'] {
+  --scene: #16182b;
+}
+
+/* stylelint-disable-next-line no-duplicate-selectors */
+:root[data-tone='dusk'] {
+  --ink-soft: var(--ctp-subtext1);
+  --scene: #6a5f9c;
+}
+
+/* stylelint-disable-next-line no-duplicate-selectors */
+:root[data-tone='day'] {
+  --plate: var(--ctp-base);
+  --plate-lip: var(--ctp-surface0);
+  --ink-soft: var(--ctp-subtext1);
+  --outline: var(--ctp-subtext1);
+  --slate: var(--ctp-surface2);
+  --slate-deep: var(--ctp-surface0);
+  --green-deep: #4fb339;
+  --yellow-deep: #b86f0c;
+  --focus: var(--ctp-text);
+  --scene: #a0bef4;
+  --shade: color-mix(in srgb, var(--ctp-text) 34%, transparent);
+  --veil: color-mix(in srgb, var(--ctp-text) 46%, transparent);
 }

@@ -5,10 +5,8 @@ import { withBase } from '../utils/paths';
 ---
 
 <BaseLayout title="Search" description="Search blog posts" robots="noindex, follow">
-  <main id="main-content" class="search-main page-shell">
-    <div class="search-header">
-      <h1 class="search-title">Search</h1>
-    </div>
+  <main id="main-content" class="tdh-content search-main">
+    <h1 class="tdh-title">Search</h1>
     <div id="search" class="search-ui" aria-busy="true">
       <p class="search-loading" role="status">Loading search...</p>
       <noscript>
@@ -18,7 +16,7 @@ import { withBase } from '../utils/paths';
           }
         </style>
         <p class="search-fallback">
-          Search needs JavaScript. Browse the <a href={withBase('/blog/')}>blog archive</a> instead.
+          Search needs JavaScript. Browse the <a href={withBase('/blog/')}>blog</a> instead.
         </p>
       </noscript>
     </div>

@@ -35,18 +35,17 @@ const config = {
     defaultOgImage: '/og.png',
   },
 
-  // The logo already links to `/`. Add items here if you want visible header links.
-  // Example: [{ label: 'Blog', href: '/blog' }, { label: 'About', href: '/about' }]
+  // The sections: one slot each on the home screen and one tab each on the panel.
   nav: [
     { label: 'Projects', href: '/projects' },
-    { label: 'Field Notes', href: '/blog' },
+    { label: 'Blog', href: '/blog' },
     { label: 'About', href: '/about' },
   ] as NavItem[],
 
   // Footer links stay visible by default so readers have a stable way to move around.
   footerNav: [
     { label: 'Projects', href: '/projects' },
-    { label: 'Field Notes', href: '/blog' },
+    { label: 'Blog', href: '/blog' },
     { label: 'About', href: '/about' },
     { label: 'Search', href: '/search' },
   ] as NavItem[],

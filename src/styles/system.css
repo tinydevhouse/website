@@ -1,0 +1,1102 @@
+/* stylelint-disable no-descending-specificity -- the system's component rules are grouped by piece, not by specificity */
+/* ============================================================
+   Design-system components (tdh-*). Every value is a token from tokens.css.
+   Two levels only: RAISED pieces sit on the scene (outline, lip, hard shadow, stepped corners);
+   FLAT pieces sit inside the panel (no outline, no shadow, separated by fill or a dotted rule).
+   ============================================================ */
+.tdh,
+.tdh *,
+.tdh *::before,
+.tdh *::after {
+  box-sizing: border-box;
+}
+.tdh {
+  font-family: var(--font-read);
+  font-size: 18px;
+  line-height: 30px;
+  font-weight: 400;
+  color: var(--ink);
+}
+/* :where() keeps these two resets weaker than any class, so content styles (prose, forms) still win. */
+:where(.tdh) a {
+  color: inherit;
+}
+:where(.tdh) button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 0;
+}
+/* several pieces are shown and hidden with the `hidden` attribute, which any `display` rule would otherwise override */
+[hidden] {
+  display: none !important;
+}
+.tdh :focus-visible {
+  outline: var(--line) solid var(--focus);
+  outline-offset: var(--space-2);
+}
+
+/* type roles */
+.tdh-title,
+.tdh-heading {
+  font-family: var(--font-px);
+  font-weight: 400;
+  font-synthesis: none;
+  margin: 0;
+}
+.tdh-title {
+  font-size: 52px;
+  line-height: 54px;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.tdh-heading {
+  font-size: 26px;
+  line-height: 30px;
+}
+.tdh-label,
+.tdh-meta,
+.tdh-slot,
+.tdh-tab,
+.tdh-btn,
+.tdh-chip {
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.tdh-label,
+.tdh-slot,
+.tdh-tab,
+.tdh-btn {
+  font-size: 15px;
+  line-height: 24px;
+  font-weight: 500;
+}
+.tdh-meta,
+.tdh-chip {
+  font-size: 13px;
+  line-height: 24px;
+  font-weight: 400;
+}
+.tdh-label,
+.tdh-meta {
+  margin: 0;
+}
+.tdh-meta {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.tdh-lede {
+  font-size: 20px;
+  line-height: 30px;
+  color: var(--ink-soft);
+  margin: 0;
+  max-width: 52ch;
+}
+
+/* the stepped outline: four one-unit shadows, so each corner is missing one scene pixel */
+.tdh-plate,
+.tdh-btn,
+.tdh-frame {
+  --o: var(--outline);
+  --edge:
+    0 calc(-1 * var(--line)) 0 var(--o), 0 var(--line) 0 var(--o),
+    calc(-1 * var(--line)) 0 0 var(--o), var(--line) 0 0 var(--o);
+  margin: var(--line);
+}
+
+/* RAISED: plate */
+.tdh-plate {
+  display: block;
+  background: var(--plate);
+  color: var(--ink);
+  text-decoration: none;
+  padding: var(--space-4) var(--space-6) calc(var(--space-4) + var(--line));
+  box-shadow:
+    var(--edge),
+    inset 0 calc(-1 * var(--line)) 0 var(--plate-lip);
+  filter: drop-shadow(var(--line) var(--line) 0 var(--shade));
+}
+
+/* RAISED: slot, a plate you can choose */
+.tdh-slot {
+  padding: var(--space-3) var(--space-6) var(--space-4);
+  cursor: pointer;
+}
+.tdh-slot:hover,
+.tdh-slot[data-state='hover'] {
+  background: var(--slate-deep);
+}
+.tdh-slot:active,
+.tdh-slot[data-state='pressed'] {
+  transform: translate(var(--line), var(--line));
+  filter: none;
+  box-shadow: var(--edge);
+}
+.tdh-slots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+/* RAISED: the menu panel */
+.tdh-frame {
+  background: var(--slate);
+  padding: var(--space-2);
+  box-shadow: var(--edge);
+  filter: drop-shadow(var(--space-2) var(--space-2) 0 var(--shade));
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.tdh-frame__in {
+  background: var(--paper);
+  border: var(--line) solid var(--outline);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.tdh-content {
+  width: auto;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-16) var(--space-12) var(--space-24);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+/* tabs: joined to the panel, no line under the current one */
+.tdh-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+  padding: var(--line) var(--line) 0 var(--space-3);
+  margin-bottom: calc(-1 * var(--line));
+  position: relative;
+  z-index: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tdh-tab {
+  flex: none;
+  white-space: nowrap;
+  text-decoration: none;
+  padding: var(--space-2) var(--space-4);
+  margin-bottom: var(--line);
+  background: var(--slate-deep);
+  border: var(--line) solid var(--outline);
+  border-bottom: 0;
+}
+.tdh .tdh-tab {
+  color: var(--ink-soft);
+}
+.tdh-tab:hover,
+.tdh-tab[data-state='hover'] {
+  background: var(--plate);
+}
+.tdh .tdh-tab:hover,
+.tdh .tdh-tab[data-state='hover'],
+.tdh .tdh-tab[aria-current='page'] {
+  color: var(--ink);
+}
+.tdh-tab[aria-current='page'] {
+  background: var(--paper);
+  padding-bottom: var(--space-3);
+  margin-bottom: 0;
+}
+.tdh .tdh-tab:focus-visible {
+  outline: var(--line) solid currentColor;
+  outline-offset: calc(-2 * var(--line));
+}
+.tdh-tabs__end {
+  margin-left: auto;
+  align-self: flex-end;
+  margin-bottom: var(--space-2);
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+/* button: green is the one primary action; quiet is everything else */
+.tdh-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  padding: var(--space-3) var(--space-6) var(--space-4);
+  background: var(--green);
+  box-shadow:
+    var(--edge),
+    inset 0 calc(-1 * var(--line)) 0 var(--green-deep);
+}
+.tdh .tdh-btn {
+  color: var(--on-green);
+}
+.tdh-btn:hover,
+.tdh-btn[data-state='hover'] {
+  background: var(--green-deep);
+}
+.tdh-btn:active,
+.tdh-btn[data-state='pressed'] {
+  transform: translateY(var(--line));
+  box-shadow: var(--edge);
+}
+.tdh-btn--quiet {
+  background: var(--paper-sunk);
+  box-shadow:
+    var(--edge),
+    inset 0 calc(-1 * var(--line)) 0 var(--rule);
+}
+.tdh .tdh-btn--quiet {
+  color: var(--ink);
+}
+.tdh-btn--quiet:hover,
+.tdh-btn--quiet[data-state='hover'] {
+  background: var(--plate);
+}
+.tdh-btn--icon {
+  width: 30px;
+  height: 30px;
+  padding: 0 0 var(--line);
+  font-size: 18px;
+}
+
+/* FLAT: chip */
+.tdh-chip {
+  display: inline-block;
+  padding: 0 var(--space-3);
+  background: var(--paper-sunk);
+  color: var(--ink-soft);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* field */
+.tdh-field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-4);
+  background: var(--paper-sunk);
+  border: var(--line) solid var(--ink-soft);
+  color: var(--ink-soft);
+  cursor: text;
+}
+.tdh-field svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+.tdh-field input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  outline: 0;
+  padding: var(--space-2) 0;
+}
+.tdh-field input::placeholder {
+  color: var(--ink-soft);
+  opacity: 1;
+}
+.tdh-field input::-webkit-search-cancel-button {
+  display: none;
+}
+.tdh .tdh-field input:focus-visible {
+  outline: 0;
+}
+.tdh-field:focus-within,
+.tdh-field[data-state='focus'] {
+  border-color: var(--focus);
+  color: var(--ink);
+}
+.tdh-plate.tdh-field {
+  border: 0;
+  background: var(--plate);
+  padding: 0 var(--space-4) var(--line);
+}
+.tdh-plate.tdh-field input {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  line-height: 24px;
+  letter-spacing: 0.04em;
+  padding: var(--space-3) 0;
+}
+.tdh-plate.tdh-field input::placeholder {
+  text-transform: uppercase;
+}
+.tdh-plate.tdh-field:focus-within {
+  outline: var(--line) solid var(--focus);
+  outline-offset: var(--space-2);
+}
+
+/* FLAT: rows, a list of things to open */
+.tdh-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tdh-rows > li {
+  padding: var(--space-8) 0;
+  border-top: var(--line) dotted var(--rule);
+}
+.tdh-rows > li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.tdh-rows > li:last-child {
+  padding-bottom: 0;
+}
+.tdh-row {
+  display: block;
+  text-decoration: none;
+}
+.tdh-row__title {
+  font-family: var(--font-px);
+  font-size: 26px;
+  line-height: 30px;
+  font-synthesis: none;
+  margin-right: var(--space-3);
+}
+.tdh-row__what {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--ink-soft);
+}
+.tdh-row:hover .tdh-row__title,
+.tdh-row[data-state='hover'] .tdh-row__title {
+  text-decoration: underline;
+  text-decoration-thickness: var(--line);
+  text-underline-offset: var(--space-2);
+}
+
+/* FLAT: facts, label and value joined by a dotted leader */
+.tdh-facts {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 580px;
+}
+.tdh-facts > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.tdh-facts > div::before {
+  content: '';
+  order: 1;
+  flex: 1;
+  min-width: var(--space-8);
+  border-bottom: var(--line) dotted var(--rule);
+  transform: translateY(-3px);
+}
+.tdh-facts dt {
+  order: 0;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 24px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.tdh-facts dd {
+  order: 2;
+  margin: 0;
+  text-align: right;
+}
+
+/* FLAT: notes, short posts with no author line */
+.tdh-notes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 580px;
+}
+.tdh-note {
+  padding: var(--space-8) 0;
+  border-top: var(--line) dotted var(--rule);
+}
+.tdh-note:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.tdh-note p {
+  margin: 0;
+}
+.tdh-note__pic {
+  display: block;
+  margin-top: var(--space-4);
+  max-width: 400px;
+  border: var(--line) solid var(--outline);
+  background: var(--paper-sunk);
+}
+.tdh-note__tags {
+  margin-top: var(--space-2);
+  text-transform: none;
+}
+.tdh .tdh-note__tags {
+  color: var(--link);
+}
+
+/* FLAT: prose */
+.tdh-prose {
+  max-width: 60ch;
+  min-width: 0;
+}
+.tdh-prose > * {
+  margin: 0 0 var(--space-6);
+}
+.tdh-prose > :last-child {
+  margin-bottom: 0;
+}
+.tdh-prose h2 {
+  font-family: var(--font-px);
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 30px;
+  font-synthesis: none;
+  margin: var(--space-12) 0 var(--space-3);
+}
+.tdh-prose strong {
+  font-weight: 600;
+}
+.tdh .tdh-prose a {
+  color: var(--link);
+  text-decoration-thickness: 2px;
+  text-underline-offset: var(--line);
+}
+.tdh-prose ul {
+  padding-left: var(--space-8);
+}
+.tdh-prose li::marker {
+  color: var(--ink-soft);
+}
+.tdh-prose code {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  background: var(--paper-sunk);
+  padding: var(--line) var(--space-2);
+}
+.tdh-prose img {
+  display: block;
+  width: 100%;
+  border: var(--line) solid var(--outline);
+}
+
+/* the waffle: an aside that opens from a waffle icon and nothing else */
+.tdh-waffle > summary {
+  list-style: none;
+  display: inline-flex;
+  cursor: pointer;
+  padding: var(--line);
+}
+.tdh-waffle > summary::-webkit-details-marker {
+  display: none;
+}
+.tdh-waffle > summary svg {
+  display: block;
+  width: 21px;
+  height: 21px;
+}
+.tdh-waffle .w1 {
+  fill: var(--yellow);
+}
+.tdh-waffle .w2 {
+  fill: var(--yellow-deep);
+}
+.tdh-waffle:not([open]) > summary svg {
+  opacity: 0.55;
+}
+.tdh-waffle > summary:hover svg {
+  opacity: 1;
+}
+.tdh-waffle__body {
+  margin-top: var(--space-2);
+  padding: var(--space-4) var(--space-6);
+  background: var(--paper-sunk);
+}
+.tdh-waffle__body > * {
+  margin: 0 0 var(--space-4);
+}
+.tdh-waffle__body > :last-child {
+  margin-bottom: 0;
+}
+
+/* ============================================================
+   The living scene, the home screen on top of it, and the panel that pages open in.
+   ============================================================ */
+:root {
+  --gl: max(18px, env(safe-area-inset-left, 0px));
+  --gr: max(18px, env(safe-area-inset-right, 0px));
+}
+body.tdh {
+  padding: 0;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  overflow: hidden;
+  background: var(--scene);
+}
+.scene {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--scene);
+}
+#cv {
+  position: absolute;
+  left: 0;
+  top: 0;
+  image-rendering: pixelated;
+}
+.veil {
+  position: fixed;
+  inset: 0;
+  background: var(--veil);
+}
+body[data-kind='home'] .veil,
+body[data-kind='home'] .menu,
+body[data-kind='page'] .hud {
+  display: none;
+}
+
+/* home */
+.wordmark {
+  position: fixed;
+  top: calc(18px + env(safe-area-inset-top, 0px));
+  left: var(--gl);
+  margin: 0;
+  font-family: var(--font-px);
+  font-weight: 400;
+  font-synthesis: none;
+  font-size: 104px;
+  line-height: 90px;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-shadow: 3px 3px 0 var(--shade);
+  pointer-events: none;
+}
+.topnav {
+  position: fixed;
+  top: calc(18px + env(safe-area-inset-top, 0px));
+  right: var(--gr);
+  justify-content: flex-end;
+}
+.tdh-slot.ico {
+  display: flex;
+  align-items: center;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+.tdh-slot.ico svg {
+  width: 27px;
+  height: 27px;
+}
+.ico svg {
+  display: block;
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+.bubble {
+  position: fixed;
+  max-width: min(300px, calc(100vw - 36px));
+  font-size: 15px;
+  line-height: 24px;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+.bubble::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  right: var(--tail, 30px);
+  width: 3px;
+  height: 3px;
+  --o: var(--outline);
+  --p: var(--plate);
+  box-shadow:
+    3px 0 0 var(--p),
+    6px 0 0 var(--p),
+    9px 0 0 var(--p),
+    3px 3px 0 var(--o),
+    6px 3px 0 var(--p),
+    9px 3px 0 var(--p),
+    12px 3px 0 var(--o),
+    6px 6px 0 var(--o),
+    9px 6px 0 var(--p),
+    12px 6px 0 var(--o),
+    9px 9px 0 var(--o),
+    12px 9px 0 var(--o);
+}
+
+/* pages */
+.menu {
+  position: fixed;
+  inset: calc(18px + env(safe-area-inset-top, 0px)) var(--gr)
+    calc(18px + env(safe-area-inset-bottom, 0px)) var(--gl);
+  display: flex;
+  justify-content: center;
+}
+.menu .tdh-frame {
+  width: min(920px, 100%);
+}
+.menu .tdh-frame__in {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+}
+.tdh-btn--icon svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+.back {
+  align-self: flex-start;
+  text-decoration: none;
+  margin-bottom: calc(-1 * var(--space-6));
+}
+.back:hover {
+  color: var(--ink);
+}
+.pic {
+  display: block;
+  margin: 0;
+  line-height: 0;
+  border: var(--line) solid var(--outline);
+}
+.pic img {
+  display: block;
+  width: 100%;
+  background: var(--paper-sunk);
+}
+.pic.photo img {
+  aspect-ratio: 5 / 2;
+  object-fit: cover;
+}
+.pic.shot img {
+  aspect-ratio: 15 / 8;
+  object-fit: contain;
+}
+.viewer {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.viewer figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.thumbs {
+  display: flex;
+  gap: var(--space-4);
+}
+.thumbs button {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 102px;
+  padding: 0;
+  border: var(--line) solid transparent;
+  background: none;
+  line-height: 0;
+  opacity: 0.55;
+}
+.thumbs img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 15 / 8;
+  object-fit: cover;
+  object-position: top left;
+}
+.thumbs button:hover {
+  opacity: 0.9;
+}
+.thumbs button[aria-current='true'] {
+  opacity: 1;
+  border-color: var(--outline);
+}
+.tdh-note .pic {
+  margin-top: var(--space-4);
+  max-width: 400px;
+}
+.hint {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+/* the scene control: a sun or moon slot that opens a small plate with a time dial, seasons and weather */
+
+#mock {
+  display: flex;
+  align-items: center;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+#mock svg {
+  display: block;
+  width: 27px;
+  height: 27px;
+  fill: currentColor;
+}
+.ctl {
+  position: fixed;
+  z-index: 6;
+  top: calc(84px + env(safe-area-inset-top, 0px));
+  right: var(--gr);
+  width: 294px;
+  max-width: calc(100vw - 36px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-4) var(--space-6);
+}
+.ctl .tdh-meta {
+  margin-top: var(--space-2);
+}
+.ctl .tdh-meta:first-child {
+  margin-top: 0;
+}
+.clock-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-6);
+}
+#dial {
+  width: 99px;
+  height: 99px;
+  image-rendering: pixelated;
+  cursor: grab;
+  touch-action: none;
+}
+/* one button that says whether the scene is light or dark. A click jumps to midday or midnight, so it always visibly flips. */
+.tdh .ampm {
+  width: 69px;
+  text-transform: uppercase;
+  padding: var(--line) 0;
+  font: 500 15px/24px var(--font-mono);
+  letter-spacing: 0.04em;
+  background: var(--slate-deep);
+  color: var(--ink);
+  box-shadow: inset 0 -3px 0 var(--outline);
+}
+.tdh .ampm:hover {
+  background: var(--paper);
+}
+.tdh .ampm:active {
+  box-shadow: none;
+  transform: translateY(3px);
+}
+.ctl-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+/* each choice sits on a slate tile from the Catppuccin greys, the same in every flavour, so white clouds and snow always show */
+.ctl-row button {
+  width: 39px;
+  height: 39px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: #5b6078;
+}
+.ctl-row button:hover {
+  background: #6e738d;
+}
+.ctl-row button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 3px #cad3f5;
+}
+.ctl-row svg {
+  display: block;
+  width: 27px;
+  height: 27px;
+}
+.ctl .tdh-btn {
+  align-self: stretch;
+  margin-top: var(--space-3);
+}
+.i-y {
+  fill: #f4d470;
+}
+.i-w,
+.i-s {
+  fill: #ffffff;
+}
+.i-u {
+  fill: #c3cdea;
+}
+.i-v {
+  fill: #98a6d0;
+}
+.i-b {
+  fill: #8aadf4;
+}
+.i-t {
+  fill: #b39a86;
+}
+.i-g {
+  fill: #7fc86c;
+}
+.i-h {
+  fill: #5aa84f;
+}
+.i-p {
+  fill: #f7b8e0;
+}
+.i-q {
+  fill: #fff0f8;
+}
+.i-a {
+  fill: #f0c24e;
+}
+
+@media (max-width: 760px) {
+  .wordmark {
+    font-size: 64px;
+    line-height: 57px;
+  }
+  .topnav {
+    inset: auto 0 calc(48px + env(safe-area-inset-bottom, 0px));
+    justify-content: center;
+    padding-left: var(--gl);
+    padding-right: var(--gr);
+    gap: var(--space-2);
+  }
+  .topnav .tdh-slot {
+    padding-inline: var(--space-4);
+  }
+  .ctl {
+    inset: auto auto calc(168px + env(safe-area-inset-bottom, 0px)) 50%;
+    transform: translateX(-50%);
+  }
+  .bubble {
+    max-width: none;
+  }
+  .menu {
+    inset: calc(9px + env(safe-area-inset-top, 0px)) max(9px, env(safe-area-inset-right, 0px))
+      calc(9px + env(safe-area-inset-bottom, 0px)) max(9px, env(safe-area-inset-left, 0px));
+  }
+  .tdh-tabs {
+    padding-left: var(--line);
+    gap: var(--line);
+  }
+  .tdh-tab {
+    padding-inline: var(--space-2);
+    font-size: 13px;
+  }
+  .tdh-content {
+    padding: var(--space-8) var(--space-6) var(--space-16);
+    gap: var(--space-8);
+  }
+  .tdh-title {
+    font-size: 39px;
+    line-height: 42px;
+  }
+}
+
+/* ============================================================
+   Content written for the old layout, fitted to the system.
+   ============================================================ */
+.skip-link {
+  background: var(--green);
+  color: var(--on-green);
+}
+.tdh-content > article {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  min-width: 0;
+}
+.post-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.post-head .tdh-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+}
+.post-head .tdh-lede {
+  margin-top: var(--space-1);
+}
+.post-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+.related {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+/* prose: the pixel face for section headings only, everything else in the reading face */
+.prose {
+  max-width: 60ch;
+}
+.prose h2 {
+  font-family: var(--font-px);
+  font-weight: 400;
+  font-size: 26px;
+  line-height: 30px;
+  letter-spacing: 0;
+  font-synthesis: none;
+}
+.prose h1,
+.prose h3,
+.prose h4,
+.prose h5,
+.prose h6 {
+  font-family: var(--font-read);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.prose a {
+  color: var(--link);
+  text-decoration-thickness: 2px;
+  text-underline-offset: var(--line);
+}
+.prose img {
+  border: var(--line) solid var(--outline);
+}
+
+/* The waffle: a :::waffle aside is marked by the pixel waffle icon and nothing else. The plugin's text marker is
+   hidden and the icon is drawn cell by cell with shadows, so it can use the theme's yellow. */
+.prose .waffle-summary {
+  position: relative;
+  width: 21px;
+  height: 21px;
+  padding: 0;
+  font-size: 0;
+  color: transparent;
+  overflow: visible;
+}
+.prose .waffle-summary::before,
+.waffle-icon::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 3px;
+  height: 3px;
+  --a: var(--yellow);
+  --b: var(--yellow-deep);
+  box-shadow:
+    3px 0 0 var(--a),
+    6px 0 0 var(--a),
+    9px 0 0 var(--a),
+    12px 0 0 var(--a),
+    15px 0 0 var(--a),
+    0 3px 0 var(--a),
+    3px 3px 0 var(--b),
+    6px 3px 0 var(--b),
+    9px 3px 0 var(--a),
+    12px 3px 0 var(--b),
+    15px 3px 0 var(--b),
+    18px 3px 0 var(--a),
+    0 6px 0 var(--a),
+    3px 6px 0 var(--b),
+    6px 6px 0 var(--b),
+    9px 6px 0 var(--a),
+    12px 6px 0 var(--b),
+    15px 6px 0 var(--b),
+    18px 6px 0 var(--a),
+    0 9px 0 var(--a),
+    3px 9px 0 var(--a),
+    6px 9px 0 var(--a),
+    9px 9px 0 var(--a),
+    12px 9px 0 var(--a),
+    15px 9px 0 var(--a),
+    18px 9px 0 var(--a),
+    0 12px 0 var(--a),
+    3px 12px 0 var(--b),
+    6px 12px 0 var(--b),
+    9px 12px 0 var(--a),
+    12px 12px 0 var(--b),
+    15px 12px 0 var(--b),
+    18px 12px 0 var(--a),
+    0 15px 0 var(--a),
+    3px 15px 0 var(--b),
+    6px 15px 0 var(--b),
+    9px 15px 0 var(--a),
+    12px 15px 0 var(--b),
+    15px 15px 0 var(--b),
+    18px 15px 0 var(--a),
+    3px 18px 0 var(--a),
+    6px 18px 0 var(--a),
+    9px 18px 0 var(--a),
+    12px 18px 0 var(--a),
+    15px 18px 0 var(--a);
+}
+.prose .waffle:not([open]) .waffle-summary {
+  opacity: 0.55;
+}
+.prose .waffle-summary:hover {
+  opacity: 1;
+}
+.prose .waffle[open]::after {
+  content: none;
+}
+.prose .waffle-body {
+  margin-top: var(--space-2);
+  padding: var(--space-4) var(--space-6);
+  background: var(--paper-sunk);
+}
+/* the same pixel waffle, wherever a waffle is shown outside the prose (the on/off switch on a post) */
+.waffle-icon {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 21px;
+  height: 21px;
+}
+
+.is-off .waffle-icon {
+  opacity: 0.55;
+}
+
+.waffle-switch-button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-transform: inherit;
+  letter-spacing: inherit;
+}
+
+/* the waitlist button is the one primary action on a project page */
+.prose .beta-signup-trigger,
+.prose .beta-signup-form button[type='submit'] {
+  background: var(--green);
+  color: var(--on-green);
+  border: 0;
+  border-radius: 0;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow:
+    0 -3px 0 var(--outline),
+    0 3px 0 var(--outline),
+    -3px 0 0 var(--outline),
+    3px 0 0 var(--outline),
+    inset 0 -3px 0 var(--green-deep);
+}
+.prose .beta-signup-trigger:hover,
+.prose .beta-signup-form button[type='submit']:hover {
+  background: var(--green-deep);
+}
