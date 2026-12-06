@@ -342,6 +342,8 @@ export function mountScene() {
   const skyC = document.createElement('canvas'),
     terC = document.createElement('canvas'),
     fogRibbon = document.createElement('canvas');
+  const fogLayer = document.createElement('canvas');
+  const fog = fogLayer.getContext('2d', { willReadFrequently: true });
   let fogRibbonColor = '';
   let W = 0,
     H = 0,
@@ -1654,16 +1656,24 @@ export function mountScene() {
     if (sc.wx === 'fog') {
       const mist = mix(HZ, [229, 236, 250], 0.15 + d * 0.55);
       const fogC = css(mist);
-      const mistRgb = mist.map(Math.round).join(',');
+      const [red, green, blue] = mist.map(Math.round);
+      const mistRgb = `${red},${green},${blue}`;
+      const top = Math.floor(yW * 0.4);
+      const opacityStep = 17;
+      if (fogLayer.width !== W || fogLayer.height !== H) {
+        fogLayer.width = W;
+        fogLayer.height = H;
+      }
+      fog.globalAlpha = 1;
+      fog.clearRect(0, 0, W, H);
       // Fade the low mist into the open sky without a visible top edge.
-      const haze = g.createLinearGradient(0, yW * 0.4, 0, yW);
+      const haze = fog.createLinearGradient(0, yW * 0.4, 0, yW);
       haze.addColorStop(0, `rgba(${mistRgb},0)`);
       haze.addColorStop(0.35, `rgba(${mistRgb},0.04)`);
       haze.addColorStop(0.75, `rgba(${mistRgb},0.18)`);
-      haze.addColorStop(1, `rgba(${mistRgb},0.26)`);
-      g.globalAlpha = 1;
-      g.fillStyle = haze;
-      g.fillRect(0, 0, W, H);
+      haze.addColorStop(1, `rgba(${mistRgb},${(4 * opacityStep) / 255})`);
+      fog.fillStyle = haze;
+      fog.fillRect(0, top, W, H - top);
 
       // Reuse a strip with soft edges for the drifting banks of fog.
       if (fogRibbonColor !== fogC) {
@@ -1684,10 +1694,26 @@ export function mountScene() {
           const drift = x * 0.022 + b * 2.4 + frame * 0.012 * (b % 2 ? 1 : -1);
           const y = Math.round(yb + H * 0.018 * Math.sin(drift));
           const half = Math.max(1, Math.round(H * (0.03 + 0.012 * Math.cos(drift * 0.75))));
-          g.globalAlpha = 0.28 + 0.24 * (0.5 + 0.5 * Math.sin(drift * 0.65 + b));
-          g.drawImage(fogRibbon, x, y - half, 2, half * 2);
+          fog.globalAlpha = 0.28 + 0.24 * (0.5 + 0.5 * Math.sin(drift * 0.65 + b));
+          fog.drawImage(fogRibbon, x, y - half, 2, half * 2);
         }
       }
+
+      // Dither only the mist's opacity. Keep the pattern fixed to the scene as the banks drift.
+      const mistImage = fog.getImageData(0, top, W, H - top);
+      const pixels = mistImage.data;
+      for (let y = top, i = 0; y < H; y++) {
+        for (let x = 0; x < W; x++, i += 4) {
+          const opacity = pixels[i + 3] / opacityStep;
+          pixels[i] = red;
+          pixels[i + 1] = green;
+          pixels[i + 2] = blue;
+          pixels[i + 3] = Math.floor(opacity + 1 - bay(x, y)) * opacityStep;
+        }
+      }
+      fog.putImageData(mistImage, 0, top);
+      g.globalAlpha = 1;
+      g.drawImage(fogLayer, 0, 0);
     }
     g.globalAlpha = 1;
   }
