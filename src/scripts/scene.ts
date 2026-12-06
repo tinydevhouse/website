@@ -259,6 +259,7 @@ export function mountScene() {
   ];
   const scene = { live: true, t: 12, month: 11, wx: 'overcast', temp: 5 };
   let auroraNight = false;
+  let skatingDay = false;
   const clockFmt = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/Berlin',
     year: 'numeric',
@@ -275,9 +276,10 @@ export function mountScene() {
       scene.t = (get('hour') % 24) + get('minute') / 60;
       scene.month = get('month') - 1;
       const day = get('day');
-      const evening = Date.UTC(get('year'), scene.month, day - (scene.t < 12 ? 1 : 0)) / 86400000;
+      const localDay = Date.UTC(get('year'), scene.month, day) / 86400000;
       // One chance per evening, shared by every visit and stable across midnight.
-      auroraNight = hash(evening, 161) < 0.1;
+      auroraNight = hash(localDay - (scene.t < 12 ? 1 : 0), 161) < 0.1;
+      skatingDay = hash(localDay, 163) < 0.35;
       const w = madeUp(day, scene.month);
       scene.wx = w.wx;
       scene.temp = w.temp;
@@ -1084,8 +1086,8 @@ export function mountScene() {
     if (y >= fr[x] + 3) return true; // on the grass
     return frozen && x < hx - 52 && y >= yW + 6; // or out on the ice
   }
-  const guyOnIce = () =>
-    stat.frozen && guy.y < stat.fr[Math.max(0, Math.min(W - 1, Math.round(guy.x)))] + 3;
+  const guyIsOnIce = (x, y) => stat.frozen && Math.round(y) < stat.fr[Math.round(x)] + 3;
+  const guyOnIce = () => guyIsOnIce(guy.x, guy.y);
   // Check every terrain cell a straight segment crosses, including both sides of a corner.
   function guyClearLine(fromX, fromY, toX, toY) {
     let x = Math.round(fromX),
@@ -1163,23 +1165,23 @@ export function mountScene() {
     guy.resumeAt = performance.now() + wanderDelay;
     guy.wait = 0;
   }
-  function guyPick() {
-    const { fr, yW, hx, frozen } = stat;
+  function guyPick(skate = stat.frozen && skatingDay) {
+    const { fr, yW, hx } = stat;
+    const minX = skate ? 6 : Math.max(5, hx - 22);
+    const maxX = skate ? hx - 53 : Math.min(W - 6, hx + 74);
+    if (maxX < minX) return skate && guyPick(false);
     for (let k = 0; k < 40; k++) {
-      let x, y;
-      if (frozen) {
-        x = 6 + Math.random() * Math.max(10, hx - 64);
-        y = yW + 7 + Math.random() * Math.max(2, fr[Math.round(x)] - yW - 9);
-      } else {
-        x = hx - 22 + Math.random() * 96;
-        y = fr[Math.max(0, Math.min(W - 1, Math.round(x)))] + 4 + Math.random() * 13;
-      }
-      if (guyValid(x, y)) {
+      const x = minX + Math.floor(Math.random() * (maxX - minX + 1));
+      const y = skate
+        ? yW + 7 + Math.random() * Math.max(2, fr[x] - yW - 9)
+        : fr[x] + 4 + Math.random() * 13;
+      if (guyValid(x, y) && guyIsOnIce(x, y) === skate) {
         guy.tx = x;
         guy.ty = y;
-        return;
+        return true;
       }
     }
+    return skate && guyPick(false);
   }
   function guyTick() {
     const { sc, frozen, hx, gy } = stat,
@@ -1193,8 +1195,7 @@ export function mountScene() {
     }
     guy.out = true;
     if (guy.x < 0 || !guyValid(guy.x, guy.y)) {
-      if (frozen) {
-        guyPick();
+      if (frozen && skatingDay && guyPick()) {
         guy.x = guy.tx;
         guy.y = guy.ty;
       } else {
@@ -1233,6 +1234,12 @@ export function mountScene() {
     }
     if (guy.wait > 0) {
       if (!--guy.wait) guyPick();
+      return;
+    }
+    // After a visitor takes the character off its usual terrain, find a route back.
+    if (guyOnIce() !== guyIsOnIce(guy.tx, guy.ty)) {
+      walkPath = guyPathTo(Math.round(guy.tx), Math.round(guy.ty));
+      if (!walkPath.length) guyPick();
       return;
     }
     const dx = guy.tx - guy.x,
