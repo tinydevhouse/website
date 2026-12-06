@@ -334,7 +334,9 @@ export function mountScene() {
     cv = document.getElementById('cv'),
     g = cv.getContext('2d');
   const skyC = document.createElement('canvas'),
-    terC = document.createElement('canvas');
+    terC = document.createElement('canvas'),
+    fogRibbon = document.createElement('canvas');
+  let fogRibbonColor = '';
   let W = 0,
     H = 0,
     frame = 0,
@@ -1686,19 +1688,42 @@ export function mountScene() {
       }
     }
     if (sc.wx === 'fog') {
-      const fogC = css(mix(HZ, [235, 238, 246], d * 0.6));
-      for (let b = 0; b < 5; b++) {
-        const yb = yW - H * 0.05 + b * H * 0.055;
-        for (let x = 0; x < W; x++) {
-          const hh = Math.round(
-            H * 0.022 * (1.2 + Math.sin(x * 0.027 + b * 2 + frame * 0.008 * (b % 2 ? 1 : -1)))
-          );
-          g.globalAlpha = 0.2 + (bay(x, b) < 0.5 ? 0.05 : 0);
-          R(fogC, x, yb - hh, 1, hh * 2);
+      const mist = mix(HZ, [229, 236, 250], 0.15 + d * 0.55);
+      const fogC = css(mist);
+      const mistRgb = mist.map(Math.round).join(',');
+      // Fade the low mist into the open sky without a visible top edge.
+      const haze = g.createLinearGradient(0, yW * 0.4, 0, yW);
+      haze.addColorStop(0, `rgba(${mistRgb},0)`);
+      haze.addColorStop(0.35, `rgba(${mistRgb},0.04)`);
+      haze.addColorStop(0.75, `rgba(${mistRgb},0.18)`);
+      haze.addColorStop(1, `rgba(${mistRgb},0.26)`);
+      g.globalAlpha = 1;
+      g.fillStyle = haze;
+      g.fillRect(0, 0, W, H);
+
+      // Reuse a strip with soft edges for the drifting banks of fog.
+      if (fogRibbonColor !== fogC) {
+        fogRibbonColor = fogC;
+        fogRibbon.width = 1;
+        fogRibbon.height = 32;
+        const ribbon = fogRibbon.getContext('2d');
+        const fade = ribbon.createLinearGradient(0, 0, 0, fogRibbon.height);
+        fade.addColorStop(0, `rgba(${mistRgb},0)`);
+        fade.addColorStop(0.5, fogC);
+        fade.addColorStop(1, `rgba(${mistRgb},0)`);
+        ribbon.fillStyle = fade;
+        ribbon.fillRect(0, 0, fogRibbon.width, fogRibbon.height);
+      }
+      for (let b = 0; b < 4; b++) {
+        const yb = yW + (b - 0.6) * H * 0.075;
+        for (let x = 0; x < W; x += 2) {
+          const drift = x * 0.022 + b * 2.4 + frame * 0.012 * (b % 2 ? 1 : -1);
+          const y = Math.round(yb + H * 0.018 * Math.sin(drift));
+          const half = Math.max(1, Math.round(H * (0.03 + 0.012 * Math.cos(drift * 0.75))));
+          g.globalAlpha = 0.28 + 0.24 * (0.5 + 0.5 * Math.sin(drift * 0.65 + b));
+          g.drawImage(fogRibbon, x, y - half, 2, half * 2);
         }
       }
-      g.globalAlpha = 0.22;
-      R(fogC, 0, yW * 0.55, W, H);
     }
     g.globalAlpha = 1;
   }
