@@ -1,4 +1,5 @@
 ---
+import { Image } from 'astro:assets';
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { SITE_DESCRIPTION } from '../../consts';
@@ -15,10 +16,25 @@ const projects = getNumberedProjects(await getCollection('projects'));
       {
         projects.map(({ project }) => (
           <li>
-            <a class="tdh-row" href={withBase(`/projects/${project.id}/`)}>
-              <span class="tdh-row__title">{project.data.title}</span>
-              <span class="tdh-chip">{project.data.status.replace('-', ' ')}</span>
-              <span class="tdh-row__what">{project.data.description}</span>
+            <a
+              class:list={['tdh-row', project.data.heroImage && 'tdh-row--media']}
+              href={withBase(`/projects/${project.id}/`)}
+            >
+              {project.data.heroImage && (
+                <span class="tdh-row__thumb pic shot">
+                  <Image
+                    src={project.data.heroImage}
+                    alt=""
+                    widths={[240, 480, 720]}
+                    sizes="(max-width: 620px) 100vw, 216px"
+                  />
+                </span>
+              )}
+              <span class="tdh-row__text">
+                <span class="tdh-row__title">{project.data.title}</span>
+                <span class="tdh-chip">{project.data.status.replace('-', ' ')}</span>
+                <span class="tdh-row__what">{project.data.description}</span>
+              </span>
             </a>
           </li>
         ))

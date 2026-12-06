@@ -8,6 +8,27 @@ status: 'beta'
 featured: true
 projectOrder: 1
 heroImage: '../../assets/photo-gallery/photo-gallery-hero.jpg'
+gallery:
+  - src: '../../assets/photo-gallery/photo-gallery-hero.jpg'
+    caption: 'Gallery'
+  - src: '../../assets/photo-gallery/photo-gallery-command-palette.jpg'
+    caption: 'AI search in action'
+  - src: '../../assets/photo-gallery/photo-gallery-map.png'
+    caption: 'GPS map with clusters and heatmap'
+  - src: '../../assets/photo-gallery/photo-gallery-duplicate.png'
+    caption: 'Duplicate review'
+  - src: '../../assets/photo-gallery/photo-gallery-clusters.png'
+    caption: 'Embedding clusters'
+  - src: '../../assets/photo-gallery/photo-gallery-dash.png'
+    caption: 'Dashboard insights'
+  - src: '../../assets/photo-gallery/photo-gallery-dash-sunburst.png'
+    caption: 'Folder disk-usage sunburst'
+  - src: '../../assets/photo-gallery/photo-gallery-journal.png'
+    caption: 'Markdown journal'
+  - src: '../../assets/photo-gallery/photo-gallery-filters.png'
+    caption: 'Filters applied across views'
+  - src: '../../assets/photo-gallery/photo-galleryexif-vid.png'
+    caption: 'Grid view with EXIF sidebar'
 draft: false
 ---
 
@@ -80,16 +101,12 @@ It's a local-first desktop app for managing and curating a personal photo and vi
 
 The whole idea is that you own your data: not only the original files, but also the metadata you create while organising them. Your photos and videos stay as plain files in the folders you choose, and the journal is plain markdown you can open in any editor. The local index, albums, and embeddings live in SQLite, while your paths, EXIF metadata, favourites, albums, and library summary can be exported as human-readable JSON. The AI features run entirely on-device, so your photos are never uploaded for processing and there is no account or cloud backend to depend on.
 
-![Gallery](../../assets/photo-gallery/photo-gallery-hero.jpg)
-
 ### Command palette & AI search
 
 The app is keyboard-first. Open the command palette to jump to any view, run an action, or start typing what you're looking for. Search works in plain English, like "dog on the beach", matched against a local CLIP model (ViT-B-32 on ONNX Runtime). The same search is also available alongside the global filters. The matching happens on your machine.
 
 <!-- NEW SCREENSHOT OR GIF: Open command palette with a natural-language query and visible matching
 results. Replace photo-gallery-command-palette.png. A short GIF would be even better. -->
-
-![AI search in action](../../assets/photo-gallery/photo-gallery-command-palette.jpg)
 
 ### Map
 
@@ -98,16 +115,12 @@ Every photo or video that contains GPS coordinates gets plotted on an interactiv
 <!-- NEW SCREENSHOT: Map showing the Copenhagen bike-trip album filter, with the album filter visible
 and enough markers to make the geography interesting. Replace photo-gallery-map.png. -->
 
-![GPS map with clusters and heatmap](../../assets/photo-gallery/photo-gallery-map.png)
-
 ### Duplicate detection & review
 
 Years of DSLR imports, double backups of things I wasn't sure I'd saved, GoPro footage living in three places at once. You know how it is. The app finds exact, content-matched duplicate photos and videos across every source, even when they're spread over different drives. Keyboard shortcuts make it quick to step through each set and clear out the files you don't want.
 
 <!-- NEW SCREENSHOT OR GIF: Duplicate resolver with one group selected, files from two different
 source drives, and the keyboard-driven workflow visible. Replace photo-gallery-duplicates.png. -->
-
-![Duplicate review](../../assets/photo-gallery/photo-gallery-duplicate.png)
 
 ### Image clustering
 
@@ -118,8 +131,6 @@ It renders on ECharts' canvas backend to stay smooth with thousands of points on
 <!-- NEW SCREENSHOT: Cluster view zoomed to a visually legible set of groups, with real thumbnails
 and the surrounding app chrome visible. Replace photo-gallery-clusters.png. -->
 
-![Embedding clusters](../../assets/photo-gallery/photo-gallery-clusters.png)
-
 ### Dashboard insights
 
 I love data and data visualisation, so of course I built a dashboard that's a little extra. The counts, dates and camera metadata are all fetched directly from the local app database.
@@ -127,14 +138,10 @@ I love data and data visualisation, so of course I built a dashboard that's a li
 <!-- NEW SCREENSHOT: Dashboard overview including the cumulative media-library growth chart.
 Choose a library with enough history for the chart to tell a story. Replace photo-gallery-dash.png. -->
 
-![Dashboard insights](../../assets/photo-gallery/photo-gallery-dash.png)
-
 The dashboard also has a **sunburst chart** of disk usage inspired by Filelight (which I love and use frequently to work out what's eating up my local drive). Each ring is a level of your directory tree, sized by how much space its photos take up, so you can see at a glance which parts of the library are quietly hogging space.
 
 <!-- NEW SCREENSHOT: Drill into the storage-map sunburst so its hierarchy and labels are readable.
 Replace photo-gallery-dash-sunburst.png. -->
-
-![Folder disk-usage sunburst](../../assets/photo-gallery/photo-gallery-dash-sunburst.png)
 
 ### Journal
 
@@ -147,16 +154,12 @@ Journaling also turned out to be a great way to curate a library. Writing up you
 <!-- NEW SCREENSHOT: Journal in week mode with the date-range media picker populated, a short entry,
 and several selected images rendered as markdown embeds. Replace photo-gallery-journal.png. -->
 
-![Markdown journal](../../assets/photo-gallery/photo-gallery-journal.png)
-
 ### Unified filters
 
 One set of filters stays in sync across every view. Narrow the library down once and the grid, map, clusters, and folder views all reflect the same selection. Albums are a filter too, which means I can pick my recent bike trip and immediately get a map of Copenhagen. You can also save a filtered view straight to a new or existing album.
 
 <!-- NEW SCREENSHOT: Filters sheet open with an album selected and visibly narrowed results.
 Use the same Copenhagen bike-trip album as the map shot. Replace photo-gallery-filters.png. -->
-
-![Filters applied across views](../../assets/photo-gallery/photo-gallery-filters.png)
 
 ### Drives can come and go
 
@@ -172,8 +175,6 @@ The everyday stuff a photo app has to get right. Virtualized grid and timeline v
 <!-- NEW SCREENSHOT: Timeline or grid with the media viewer/EXIF panel open on a strong photo.
 Include useful camera metadata and, if possible, a video elsewhere in the grid.
 Replace photo-galleryexif-vid.png; consider renaming it to photo-gallery-exif.png. -->
-
-![Grid view with EXIF sidebar](../../assets/photo-gallery/photo-galleryexif-vid.png)
 
 ## Built with
 

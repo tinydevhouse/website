@@ -8,6 +8,17 @@ featured: true
 projectOrder: 3
 # NEW SCREENSHOT: Replace this card/social-preview hero with the strongest new gallery overview shot.
 heroImage: '../../assets/home-time/home-time-hero.png'
+gallery:
+  - src: '../../assets/home-time/home-time-overlay.jpg'
+    caption: 'Home Time overlay in Hemnet'
+  - src: '../../assets/home-time/home-time-listings-dark.png'
+    caption: 'Saved listings, dark mode'
+  - src: '../../assets/home-time/home-time-listings-light.png'
+    caption: 'Saved listings, light mode'
+  - src: '../../assets/home-time/home-time-viewings.png'
+    caption: 'Viewing times'
+  - src: '../../assets/home-time/home-time-calculator.png'
+    caption: 'Buy vs. rent calculator'
 draft: false
 ---
 
@@ -21,25 +32,17 @@ My endless hours in Hemnet were a little frustrating as I had to put every listi
 
 So I added an overlay directly on Hemnet listings, so before I even open one I can see what the public transport access is like and how long it will take me to get to my most important destinations. Each destination can have its own mode of transportation, and there's an estimate of how my monthly costs would change if I were to buy that property.
 
-![Home Time overlay in Hemnet](../../assets/home-time/home-time-overlay.jpg)
-
 ### Saved listings, no account needed
 
 I can save listings and enrich them with the metadata I need (want?), and most of it never leaves my browser. The only network calls fetch travel times and public transport information, using my own API keys.
 
 I have too many accounts for far too many things, and most of them I didn't want to create in the first place but they kinda made me. So, no Hemnet, not today! I do not want to create another account. And with this, I don't need to.
 
-![Saved listings, dark mode](../../assets/home-time/home-time-listings-dark.png)
-
 I am also serving light mode to my imaginary users:
-
-![Saved listings, light mode](../../assets/home-time/home-time-listings-light.png)
 
 ### Centralised viewing times
 
 When I save a listing, viewing times for the property are automatically added to a viewings tab. There we can see all the viewing times for all saved properties in chronological order. There is also a handy link to take you to directions to the property, and a button to download an `.ics` file so viewing times can be saved to my calendar.
-
-![Viewing times](../../assets/home-time/home-time-viewings.png)
 
 ### Buy vs. rent calculator
 
@@ -48,8 +51,6 @@ I added a calculator to compare how buying and renting impact your savings over 
 This was something I had not imagined would be there at first. It started with me trying to understand how having a mortgage would impact my savings potential and how long it would actually take for the monthly cost of buying to be lower than renting. It ended up with me extremely confused about all sorts of financial rules (investment account taxation, Swedish amortization rules, exit costs and real estate capital gains 🥵), and with all sorts of fun sliders to play with so I can see how rich I'll be if I make it to my 80s.
 
 The calculator is a projection built on assumptions, not a prediction and definitely **not financial advice**. I kept the investing side very simple, whatever is left after housing and living expenses are paid go into an ISK with index funds. The timeline only goes up to the last mortgage payment, because things change dramatically after that.
-
-![Buy vs. rent calculator](../../assets/home-time/home-time-calculator.png)
 
 ## Built with
 

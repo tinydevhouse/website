@@ -8,12 +8,25 @@ status: 'alpha'
 featured: true
 projectOrder: 2
 heroImage: '../../assets/lingon/lingon-library.png'
+gallery:
+  - src: '../../assets/lingon/lingon-library.png'
+    caption: 'Library view'
+  - src: '../../assets/lingon/lingon-dracula_a1.png'
+    caption: 'Reader showing part of Dracula at Swedish A1'
+  - src: '../../assets/lingon/lingon-notes_words_highlights.gif'
+    caption: 'Saved items side panel interaction'
+  - src: '../../assets/lingon/lingon-ai_chat.gif'
+    caption: 'Recording of AI chat interaction'
+  - src: '../../assets/lingon/lingon-flashcards_review.gif'
+    caption: 'Flashcard interaction'
+  - src: '../../assets/lingon/lingon-command.png'
+    caption: 'Command palette'
+  - src: '../../assets/lingon/lingon-light.png'
+    caption: 'Reader in light mode'
 draft: false
 ---
 
 I built this because I want to learn Swedish and there are too many good books in the world that I am yet to read. So I decided I wanted to bring those books down to my level instead of spending time on boring study materials 😇
-
-![Library view](../../assets/lingon/lingon-library.png)
 
 ## Features
 
@@ -22,8 +35,6 @@ You can import any EPUB, or paste plain text or Markdown into Lingon. It doesn't
 ### Translate and adapt to any language and level
 
 You can translate directly from the original, or select your level and Lingon will adapt the text so you can read it without too much difficulty. Dracula in Swedish at A1? We got you!
-
-![Reader showing part of Dracula at Swedish A1](../../assets/lingon/lingon-dracula_a1.png)
 
 If the book is already in your target language, you can always try to read the original. Too hard? Try to bring it down. Was it too easy? Try a level up!
 
@@ -38,8 +49,6 @@ The recordings are saved as plain files in your file system. You can listen to t
 ### Save for later
 
 Words, passages, notes, and AI chats are all available in the sidebar. But you can also view them as collections on a page containing everything you have saved across different chapters, books, and languages.
-
-![Saved items side panel interaction](../../assets/lingon/lingon-notes_words_highlights.gif)
 
 #### Word definitions
 
@@ -57,8 +66,6 @@ There is also a side panel where you can write notes as you read. They are linke
 
 When in doubt, you can bring in a little bot to help you clarify whatever is confusing you at the moment.
 
-![Recording of AI chat interaction](../../assets/lingon/lingon-ai_chat.gif)
-
 We have some handy context ready to be sent with your question, including highlighted passages, saved words, notes you've written, or the full chapter.
 
 If you had a good chat and want to save it for later, you can do so. Like everything else, it will be linked to the chapter and level you were reading during the conversation. You can also return to the saved conversations and continue from where you left off.
@@ -66,8 +73,6 @@ If you had a good chat and want to save it for later, you can do so. Like everyt
 ### Flashcards
 
 Words you save can also be made into flashcards to be reviewed using spaced repetition. Once a saved word has a definition, it becomes ready for review.
-
-![Flashcard interaction](../../assets/lingon/lingon-flashcards_review.gif)
 
 Each time you review a word, you choose **Remembered it** or **Forgot it**:
 
@@ -84,8 +89,6 @@ After three successful reviews on their scheduled dates the word becomes **Known
 
 I'm a keyboard person, and I also have poor memory. So I added a command palette with handy shortcuts and keybindings to help me out until muscle memory takes over.
 
-![Command palette](../../assets/lingon/lingon-command.png)
-
 ### Other little things
 
 I love little details:
@@ -99,8 +102,6 @@ I love little details:
 - AI features are optional and can be disabled. The app is fully functional, and you can still use it to read normally, use system voices for narration, save words, highlights, notes, and so on.
 
 And I almost forgot. We also have light mode ☀️
-
-![Reader in light mode](../../assets/lingon/lingon-light.png)
 
 ## Built with
 

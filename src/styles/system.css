@@ -690,41 +690,31 @@ body[data-kind='page'] .hud {
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
-.viewer figcaption {
+
+/* caption on the left; previous, count and next on the right */
+.viewer-bar {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-4);
+  min-height: 36px;
 }
-.thumbs {
+
+.viewer-nav {
   display: flex;
+  flex: none;
+  align-items: center;
   gap: var(--space-4);
 }
-.thumbs button {
-  flex: 1 1 0;
-  min-width: 0;
-  max-width: 102px;
-  padding: 0;
-  border: var(--line) solid transparent;
-  background: none;
-  line-height: 0;
-  opacity: 0.55;
+
+.viewer-nav .tdh-btn {
+  font-family: var(--font-read);
+  font-size: 15px;
+  letter-spacing: 0;
 }
-.thumbs img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 15 / 8;
-  object-fit: cover;
-  object-position: top left;
-}
-.thumbs button:hover {
-  opacity: 0.9;
-}
-.thumbs button[aria-current='true'] {
-  opacity: 1;
-  border-color: var(--outline);
-}
+
 .tdh-note .pic {
   margin-top: var(--space-4);
   max-width: 400px;
@@ -875,9 +865,11 @@ body[data-kind='page'] .hud {
   .topnav .tdh-slot {
     padding-inline: var(--space-4);
   }
-  .ctl {
-    inset: auto auto calc(168px + env(safe-area-inset-bottom, 0px)) 50%;
-    transform: translateX(-50%);
+  /* the sun or moon button leaves the row and sits alone in the top right corner; its plate opens under it */
+  #mock {
+    position: fixed;
+    top: calc(18px + env(safe-area-inset-top, 0px));
+    right: var(--gr);
   }
   .bubble {
     max-width: none;
@@ -1099,4 +1091,37 @@ body[data-kind='page'] .hud {
 .prose .beta-signup-trigger:hover,
 .prose .beta-signup-form button[type='submit']:hover {
   background: var(--green-deep);
+}
+
+/* a row with a picture: the whole screenshot on the left, the words beside it */
+.tdh-row--media {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+.tdh-row__text {
+  display: block;
+  min-width: 0;
+}
+
+/* a list thumbnail fills its frame; a little of the screenshot may be cut off at the right and bottom */
+.tdh-row__thumb.pic img {
+  object-fit: cover;
+  object-position: top left;
+}
+
+@media (width <= 620px) {
+  .tdh-row--media {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+}
+
+/* by day the label on green is light on a mid green, so it gets a little more weight */
+:root[data-tone='day'] .tdh-btn:not(.tdh-btn--quiet),
+:root[data-tone='day'] .prose .beta-signup-trigger,
+:root[data-tone='day'] .prose .beta-signup-form button[type='submit'] {
+  font-weight: 600;
 }

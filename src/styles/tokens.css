@@ -313,7 +313,10 @@
   --outline: var(--ctp-subtext1);
   --slate: var(--ctp-surface2);
   --slate-deep: var(--ctp-surface0);
-  --green-deep: #4fb339;
+  /* Catppuccin's own convention: text on an accent colour is the flavour's base. On Latte
+     that is near-white on green, about 3:1, which the palette accepts. */
+  --green-deep: #368a24;
+  --on-green: var(--ctp-base);
   --yellow-deep: #b86f0c;
   --focus: var(--ctp-text);
   --scene: #a0bef4;
