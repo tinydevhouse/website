@@ -1087,8 +1087,32 @@ export function mountScene() {
   }
   const guyOnIce = () =>
     stat.frozen && guy.y < stat.fr[Math.max(0, Math.min(W - 1, Math.round(guy.x)))] + 3;
+  // Check every terrain cell a straight segment crosses, including both sides of a corner.
+  function guyClearLine(fromX, fromY, toX, toY) {
+    let x = Math.round(fromX),
+      y = Math.round(fromY);
+    const endX = Math.round(toX),
+      endY = Math.round(toY),
+      dx = toX - fromX,
+      dy = toY - fromY,
+      sx = Math.sign(dx),
+      sy = Math.sign(dy);
+    while (x !== endX || y !== endY) {
+      const crossX = x === endX ? Infinity : (x + sx * 0.5 - fromX) / dx;
+      const crossY = y === endY ? Infinity : (y + sy * 0.5 - fromY) / dy;
+      if (Math.abs(crossX - crossY) < 1e-9) {
+        if (!guyValid(x + sx, y) || !guyValid(x, y + sy)) return false;
+        x += sx;
+        y += sy;
+      } else if (crossX < crossY) x += sx;
+      else y += sy;
+      if (!guyValid(x, y)) return false;
+    }
+    return true;
+  }
   function guyPathTo(x, y) {
     if (!guyValid(x, y)) return [];
+    if (guyClearLine(guy.x, guy.y, x, y)) return [[x, y]];
     const start = Math.round(guy.y) * W + Math.round(guy.x);
     const target = y * W + x;
     const queue = [start];
@@ -1100,7 +1124,18 @@ export function mountScene() {
         for (let step = target; step !== start; step = previous.get(step)) {
           path.push([step % W, Math.floor(step / W)]);
         }
-        return path;
+        // Keep only the turns needed to see the next point around an obstacle.
+        const waypoints = [];
+        let fromX = guy.x,
+          fromY = guy.y;
+        while (path.length) {
+          const next = path.findIndex(([px, py]) => guyClearLine(fromX, fromY, px, py));
+          if (next === -1) return [];
+          [fromX, fromY] = path[next];
+          waypoints.push(path[next]);
+          path.length = next;
+        }
+        return waypoints.reverse();
       }
       const cx = cell % W,
         cy = Math.floor(cell / W);
@@ -1172,13 +1207,21 @@ export function mountScene() {
     }
     if (keys.size) return;
     if (walkPath.length) {
-      for (let i = 0; i < 2 && walkPath.length; i++) {
-        const [x, y] = walkPath.pop();
-        if (!guyValid(x, y)) {
+      let remaining = 2;
+      while (remaining > 0 && walkPath.length) {
+        const [x, y] = walkPath.at(-1),
+          distance = Math.hypot(x - guy.x, y - guy.y),
+          fraction = distance <= remaining ? 1 : remaining / distance,
+          nx = guy.x + (x - guy.x) * fraction,
+          ny = guy.y + (y - guy.y) * fraction;
+        if (!guyValid(nx, ny) || !guyClearLine(guy.x, guy.y, nx, ny)) {
           guyRest();
           return;
         }
-        guyMove(x, y);
+        guyMove(nx, ny);
+        if (fraction < 1) break;
+        walkPath.pop();
+        remaining -= distance;
       }
       guy.step++;
       if (!walkPath.length) guyRest();
