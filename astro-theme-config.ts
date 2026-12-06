@@ -32,7 +32,7 @@ const config = {
     author: 'Tiny Dev House',
     github: 'https://github.com/tinydevhouse',
     /** Optional absolute or root-relative image URL for homepage/search/about social previews. */
-    defaultOgImage: '/og.png',
+    defaultOgImage: '/og-living-scene.jpg',
   },
 
   // The sections: one slot each on the home screen and one tab each on the panel.
