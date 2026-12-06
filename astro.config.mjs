@@ -17,8 +17,7 @@ import remarkWaffleEmoji from './src/plugins/remark-waffle-emoji.mjs';
 const sitemapExcludedPaths = new Set(['/search/']);
 const configuredSite = process.env.ASTRO_SITE_URL || config.site.url;
 const configuredBaseValue = process.env.ASTRO_SITE_BASE ?? config.site.base;
-const configuredBase =
-  configuredBaseValue === '/' ? '' : configuredBaseValue.replace(/\/$/, '');
+const configuredBase = configuredBaseValue === '/' ? '' : configuredBaseValue.replace(/\/$/, '');
 
 /** @param {string} pathname */
 function withoutConfiguredBase(pathname) {
@@ -56,7 +55,13 @@ export default defineConfig({
           rehypeAutolinkHeadings,
           {
             behavior: 'append',
-            properties: { ariaHidden: true, tabIndex: -1, class: 'heading-anchor' },
+            // The "#" is a link for copying a heading's address, not content: keep it out of search.
+            properties: {
+              ariaHidden: true,
+              tabIndex: -1,
+              class: 'heading-anchor',
+              'data-pagefind-ignore': true,
+            },
             content: { type: 'text', value: '#' },
           },
         ],

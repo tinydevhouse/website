@@ -101,6 +101,29 @@ const weathers = [
     >
       <canvas id="cv" aria-hidden="true"></canvas>
     </div>
+    <!-- Show the previous page's snapshot of the scene straight away, so the picture stays still
+         while this page's canvas is painted. scene.ts saves it whenever a page is left. -->
+    <script is:inline>
+      (function () {
+        try {
+          const shot = JSON.parse(sessionStorage.getItem('tdh-scene-shot') || 'null');
+          const scene = document.getElementById('scene');
+          if (
+            shot &&
+            scene &&
+            shot.w === Math.ceil(scene.clientWidth / 3) &&
+            shot.h === Math.ceil(scene.clientHeight / 3)
+          ) {
+            scene.style.backgroundImage = 'url(' + shot.url + ')';
+            scene.style.backgroundSize = shot.w * 3 + 'px ' + shot.h * 3 + 'px';
+            scene.style.backgroundRepeat = 'no-repeat';
+            scene.style.imageRendering = 'pixelated';
+          }
+        } catch {
+          // no snapshot, or storage is blocked: the canvas paints a moment later as before
+        }
+      })();
+    </script>
     <div class="veil"></div>
 
     <!-- Home: the name on the sky, a row of slots, one speech bubble, and the scene control.

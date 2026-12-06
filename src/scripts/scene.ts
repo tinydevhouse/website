@@ -1788,6 +1788,12 @@ export function mountScene() {
   });
 
   new ResizeObserver(draw).observe(box);
+  /* carry on from where the previous page left the clouds and the little person */
+  try {
+    const last = JSON.parse(sessionStorage.getItem('tdh-scene-shot') || 'null');
+    if (last && typeof last.frame === 'number') frame = last.frame;
+    if (last && last.guy && typeof last.guy.x === 'number') Object.assign(guy, last.guy);
+  } catch (e) {}
   /* a visitor's own setting lasts for the visit */
   try {
     const saved = JSON.parse(sessionStorage.getItem('tdh-scene') || 'null');
@@ -1854,6 +1860,28 @@ export function mountScene() {
   });
   box.addEventListener('mousemove', (e) => {
     box.style.cursor = guyHit(e) ? 'pointer' : '';
+  });
+
+  /* Keep the picture still between pages: when this page is left, hand the next one a snapshot of the scene.
+     The layout shows it at once, so there is no flat-colour flash while the next canvas is being painted. */
+  const saveShot = () => {
+    try {
+      sessionStorage.setItem(
+        'tdh-scene-shot',
+        JSON.stringify({
+          w: W,
+          h: H,
+          url: cv.toDataURL('image/png'),
+          // where the clouds and the little person had got to, so they carry on instead of starting over
+          frame,
+          guy: { x: guy.x, y: guy.y, dir: guy.dir, face: guy.face, tx: guy.tx, ty: guy.ty },
+        })
+      );
+    } catch (e) {}
+  };
+  addEventListener('pagehide', saveShot);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) saveShot();
   });
 
   /* keys: Escape closes the panel back to the picture, "/" opens search */

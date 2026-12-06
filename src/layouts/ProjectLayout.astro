@@ -185,7 +185,8 @@ const jsonLd = serializeScriptJson({
           if (count) count.textContent = `${index + 1} / ${images.length}`;
         };
 
-        gallery.querySelectorAll<HTMLButtonElement>('[data-gallery-step]').forEach((button) => {
+        gallery.querySelectorAll('[data-gallery-step]').forEach((button) => {
+          if (!(button instanceof HTMLButtonElement)) return;
           button.addEventListener('click', () => step(Number(button.dataset.galleryStep)));
         });
 
