@@ -901,15 +901,46 @@ export function mountScene() {
       if (snowy && x % 2) R(snowC, x, y - 6, 1, 1);
     }
     if (snowy) {
-      const sx = hx - 4,
-        sy = fr[sx] + 7;
-      disc(T('#ffffff'), sx, sy, 4);
-      disc(T('#ffffff'), sx, sy - 6, 3);
-      disc(T('#ffffff'), sx, sy - 11, 2);
-      R(T('#3a3d52'), sx - 1, sy - 12, 1, 1);
-      R(T('#3a3d52'), sx + 1, sy - 12, 1, 1);
-      R(T('#f5a97f'), sx, sy - 11, 2, 1);
-      R(T('#c24d47'), sx - 2, sy - 9, 5, 1);
+      const sx = hx - 10,
+        sy = fr[sx] + 15;
+      // Keep a little contrast on the snow and scarf even after the scene darkens.
+      const snowLight = (dayColor, nightColor) => mix(T(dayColor), hex(nightColor), (1 - d) * 0.5);
+      const colors = {
+        h: T('#343950'), // hat, eyes and buttons
+        k: T('#7785a6'), // blue edge against the snow
+        s: snowLight('#b6c4df', '#687da5'),
+        w: snowLight('#fafbff', '#a2b3d6'),
+        r: snowLight('#c7464d', '#a34557'),
+        l: snowLight('#f07b71', '#bd5d64'),
+        o: snowLight('#e78b46', '#b57b54'),
+      };
+      const snowman = [
+        '.....hhhhh.....',
+        '.....hhhhh.....',
+        '.....rrrrh.....',
+        '....hhhhhhh....',
+        '.....kwwwk.....',
+        '....kwhwhsk....',
+        '....kwwwooks...',
+        '....kswwssk....',
+        '.....lrrrr.....',
+        '....lrrrrrr....',
+        '...kwwwwwsrr...',
+        '...kwwhwwskr...',
+        '...kwwwwwssr...',
+        '...kswhwwsk....',
+        '..ksswwwsssk...',
+        '.kwwwwwwwsssk..',
+        '.kwwwwhwwwssk..',
+        '.kwwwwwwssssk..',
+        '..kssssssssk...',
+        '...kkkkkkkk....',
+      ];
+      snowman.forEach((row, y) => {
+        [...row].forEach((pixel, x) => {
+          if (pixel !== '.') R(colors[pixel], sx + x - 7, sy + y - snowman.length + 1);
+        });
+      });
     }
     // flowers in the grass
     if (!snowy && season === 'spring')
