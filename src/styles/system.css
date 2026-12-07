@@ -35,6 +35,10 @@
   outline: var(--line) solid var(--focus);
   outline-offset: var(--space-2);
 }
+/* headings are focused by script when a page opens, so screen readers start there; they are not controls and get no ring */
+.tdh [tabindex='-1']:focus-visible {
+  outline: 0;
+}
 
 /* type roles */
 .tdh-title,
