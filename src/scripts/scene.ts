@@ -1075,9 +1075,11 @@ export function mountScene() {
   };
   const keys = new Set();
   const wanderDelay = 3000;
-  /* a knock on the door brings them out for a while, whatever the hour or the weather */
+  /* a knock on the door brings them out for a while, whatever the hour or the weather;
+     clicking it again while they are out sends them back in for a while */
   const visitLength = 60000;
   let visitUntil = 0,
+    stayInUntil = 0,
     goingHome = false;
   let walkPath = [];
   function guyValid(x, y) {
@@ -1189,7 +1191,9 @@ export function mountScene() {
   }
   function guyTick() {
     const { sc, frozen, hx, gy } = stat,
-      out = (sc.t >= 7 && sc.t < 19.5 && sc.wx !== 'rain') || Date.now() < visitUntil;
+      now = Date.now(),
+      out =
+        now >= stayInUntil && ((sc.t >= 7 && sc.t < 19.5 && sc.wx !== 'rain') || now < visitUntil);
     const goIn = () => {
       guy.out = false;
       guy.x = -1;
@@ -1951,6 +1955,7 @@ export function mountScene() {
     if (last && typeof last.frame === 'number') frame = last.frame;
     if (last && last.guy && typeof last.guy.x === 'number') Object.assign(guy, last.guy);
     if (last && typeof last.visitUntil === 'number') visitUntil = last.visitUntil;
+    if (last && typeof last.stayInUntil === 'number') stayInUntil = last.stayInUntil;
   } catch (e) {}
   /* a visitor's own setting lasts for the visit */
   try {
@@ -2030,13 +2035,22 @@ export function mountScene() {
       return;
     }
     if (home && doorHit(point)) {
-      visitUntil = Date.now() + visitLength;
-      goingHome = false;
-      if (guy.out && guy.x >= 0) {
-        // already outside: they come over to see who knocked
-        walkPath = guyPathTo(stat.hx + 23, stat.gy + 5);
+      if (guy.out && guy.x >= 0 && !goingHome) {
+        // already outside: the door calls them home, and the next tick walks them back to it
+        visitUntil = 0;
+        stayInUntil = Date.now() + visitLength;
         guy.resumeAt = 0;
         guy.wait = 0;
+        return;
+      }
+      visitUntil = Date.now() + visitLength;
+      stayInUntil = 0;
+      goingHome = false;
+      if (guy.out && guy.x >= 0) {
+        // on the way in: they turn around and stay out after all
+        walkPath = [];
+        guy.resumeAt = 0;
+        guyPick();
       } else {
         guy.out = true;
         guy.x = stat.hx + 23;
@@ -2084,6 +2098,7 @@ export function mountScene() {
           frame,
           guy: { x: guy.x, y: guy.y, dir: guy.dir, face: guy.face, tx: guy.tx, ty: guy.ty },
           visitUntil,
+          stayInUntil,
         })
       );
     } catch (e) {}
