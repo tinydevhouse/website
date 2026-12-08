@@ -1,3 +1,4 @@
+import { mountDevlog } from './devlog';
 import { mountDitherPortraits } from './dither-portrait';
 import { mountImageLightbox } from './image-lightbox';
 import { mountSearchPage } from './search-page';
@@ -33,6 +34,7 @@ export function mountSectionTabs() {
   let navigation: AbortController | undefined;
   mountDitherPortraits(scroller, content.signal);
   mountSearchPage();
+  mountDevlog();
 
   const show = async (url: URL, fromHistory: boolean, moveFocus = false) => {
     navigation?.abort();
@@ -76,6 +78,7 @@ export function mountSectionTabs() {
       mountImageLightbox();
       mountDitherPortraits(scroller, content.signal);
       mountSearchPage();
+      mountDevlog();
       if (moveFocus || openingPanel || isHome) {
         const heading = isHome
           ? document.querySelector<HTMLElement>('.wordmark')

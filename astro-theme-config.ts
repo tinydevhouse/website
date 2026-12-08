@@ -58,6 +58,14 @@ const config = {
     categoryOrder: ['Behind the Build', 'Updates', 'Notes'],
   },
 
+  // Short notes on /notes come live from the Devlog app: visitors' browsers read this feed directly,
+  // so a new note shows up without a rebuild. The token only reads published notes, which /notes
+  // shows to everyone anyway, so it is fine for it to be public.
+  devlog: {
+    feedUrl:
+      'https://archive-to-project-bridge-434.lovable.app/api/public/posts?token=c9a982a2-b4b5-4ab9-9dd1-9da11b96c011',
+  },
+
   behavior: {
     smoothScroll: true,
   },

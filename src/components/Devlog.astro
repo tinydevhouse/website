@@ -1,75 +1,14 @@
 ---
 /**
- * Devlog.astro — short notes published from the Devlog app, read from its JSON feed at build time.
- * The feed URL holds a secret token, so it lives in DEVLOG_FEED_URL (.env locally, Netlify env in production).
+ * Devlog.astro — short notes from the Devlog app. The list is empty in the built page and filled
+ * in the browser by scripts/devlog.ts, so new notes appear without rebuilding the site.
  */
-import FormattedDate from './FormattedDate.astro';
-
-interface Attachment {
-  kind: 'image' | 'video' | 'audio';
-  type: string;
-  url: string;
-}
-
-interface Note {
-  id: string;
-  text: string;
-  createdAt: string;
-  attachments: Attachment[];
-}
-
-interface Props {
-  limit?: number;
-}
-
-const { limit } = Astro.props;
-const feedUrl = import.meta.env.DEVLOG_FEED_URL;
-
-let notes: Note[] = [];
-let origin = '';
-
-if (!feedUrl) {
-  console.warn('[devlog] DEVLOG_FEED_URL is not set; /notes will be empty.');
-} else {
-  try {
-    const url = new URL(feedUrl);
-    origin = url.origin;
-    if (limit) url.searchParams.set('limit', String(limit));
-    const response = await fetch(url);
-    if (response.ok) notes = await response.json();
-    // Keep the build going, but say so: an empty page is otherwise easy to miss.
-    else console.warn(`[devlog] Feed answered ${response.status}; /notes will be empty.`);
-  } catch (error) {
-    console.warn('[devlog] Could not read the feed; /notes will be empty.', error);
-  }
-}
-
-// Media URLs are relative to the feed's site today; this also accepts full URLs if the app sends them.
-const mediaUrl = (url: string) => new URL(url, origin).href;
+import config from '../../astro-theme-config';
+import { DATE_LOCALE } from '../consts';
 ---
 
-{
-  notes.length === 0 ? (
-    <p class="tdh-lede">No notes yet.</p>
-  ) : (
-    <ol class="tdh-rows devlog">
-      {notes.map((note) => (
-        <li>
-          <p class="tdh-meta">
-            <FormattedDate date={new Date(note.createdAt)} />
-          </p>
-          {note.text && <p class="devlog__text">{note.text}</p>}
-          {note.attachments.map((file) =>
-            file.kind === 'image' ? (
-              <img class="devlog__media" src={mediaUrl(file.url)} alt="" loading="lazy" />
-            ) : file.kind === 'video' ? (
-              <video class="devlog__media" src={mediaUrl(file.url)} controls preload="metadata" />
-            ) : (
-              <audio class="devlog__audio" src={mediaUrl(file.url)} controls preload="metadata" />
-            )
-          )}
-        </li>
-      ))}
-    </ol>
-  )
-}
+<div class="devlog" data-devlog-feed={config.devlog.feedUrl} data-devlog-locale={DATE_LOCALE}>
+  <p class="tdh-meta devlog__status" role="status">Loading notes…</p>
+  <ol class="tdh-rows devlog__list" hidden></ol>
+  <noscript><p class="tdh-lede">Notes need JavaScript to load.</p></noscript>
+</div>
