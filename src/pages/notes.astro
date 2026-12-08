@@ -1,0 +1,14 @@
+---
+import Devlog from '../components/Devlog.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getUiText } from '../ui';
+
+const tr = getUiText();
+---
+
+<BaseLayout title={tr.notesTitle} description={tr.notesDescription}>
+  <main id="main-content" class="tdh-content">
+    <h1 class="tdh-title">{tr.notesTitle}</h1>
+    <Devlog />
+  </main>
+</BaseLayout>

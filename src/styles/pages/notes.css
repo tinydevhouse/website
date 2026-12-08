@@ -1,0 +1,27 @@
+/* /notes: short devlog notes, one per row, text first and media under it */
+.devlog__text {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-read);
+  font-size: var(--text-body);
+  line-height: var(--leading-relaxed);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 65ch;
+}
+
+.devlog__media,
+.devlog__audio {
+  display: block;
+  margin-top: var(--space-4);
+  max-width: 100%;
+}
+
+.devlog__media {
+  height: auto;
+  border: var(--line) solid var(--rule);
+}
+
+.devlog__audio {
+  width: 100%;
+  max-width: 480px;
+}

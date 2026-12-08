@@ -39,6 +39,7 @@ const config = {
   nav: [
     { label: 'Projects', href: '/projects' },
     { label: 'Blog', href: '/blog' },
+    { label: 'Notes', href: '/notes' },
     { label: 'About', href: '/about' },
   ] as NavItem[],
 
@@ -46,6 +47,7 @@ const config = {
   footerNav: [
     { label: 'Projects', href: '/projects' },
     { label: 'Blog', href: '/blog' },
+    { label: 'Notes', href: '/notes' },
     { label: 'About', href: '/about' },
     { label: 'Search', href: '/search' },
   ] as NavItem[],

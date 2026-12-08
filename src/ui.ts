@@ -6,6 +6,9 @@ const ui = {
   allPosts: 'All posts →',
   blogEyebrow: 'Building & writing',
   blogTitle: 'Blog',
+  notesTitle: 'Notes',
+  notesDescription:
+    'Short notes from the workbench: what we built today, small wins, and things that broke.',
   heroTitle: 'Tiny Dev House',
   heroTitleLine2: '',
   viewAll: 'All posts →',
