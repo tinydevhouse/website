@@ -1075,6 +1075,10 @@ export function mountScene() {
   };
   const keys = new Set();
   const wanderDelay = 3000;
+  /* a knock on the door brings them out for a while, whatever the hour or the weather */
+  const visitLength = 60000;
+  let visitUntil = 0,
+    goingHome = false;
   let walkPath = [];
   function guyValid(x, y) {
     if (!stat) return false;
@@ -1185,14 +1189,24 @@ export function mountScene() {
   }
   function guyTick() {
     const { sc, frozen, hx, gy } = stat,
-      out = sc.t >= 7 && sc.t < 19.5 && sc.wx !== 'rain';
-    if (!out) {
+      out = (sc.t >= 7 && sc.t < 19.5 && sc.wx !== 'rain') || Date.now() < visitUntil;
+    const goIn = () => {
       guy.out = false;
       guy.x = -1;
       walkPath = [];
       guy.resumeAt = 0;
-      return;
-    }
+      goingHome = false;
+    };
+    if (!out) {
+      if (!guy.out || guy.x < 0 || calm) return goIn();
+      // time to go in: walk back to the door first instead of vanishing on the spot
+      if (!goingHome) {
+        goingHome = true;
+        keys.clear();
+        walkPath = guyPathTo(hx + 23, gy + 5);
+      }
+      if (!walkPath.length) return goIn();
+    } else goingHome = false;
     guy.out = true;
     if (guy.x < 0 || !guyValid(guy.x, guy.y)) {
       if (frozen && skatingDay && guyPick()) {
@@ -1258,7 +1272,7 @@ export function mountScene() {
     } else guyPick();
   }
   function guyManual() {
-    if (!stat || !guy.out || document.body.dataset.kind !== 'home') return;
+    if (!stat || !guy.out || goingHome || document.body.dataset.kind !== 'home') return;
     const vx = (keys.has('d') ? 1 : 0) - (keys.has('a') ? 1 : 0),
       vy = (keys.has('s') ? 1 : 0) - (keys.has('w') ? 1 : 0);
     if (!vx && !vy) return;
@@ -1572,23 +1586,25 @@ export function mountScene() {
             ? 3
             : 1
           : Math.floor(guy.step / 1.6) & 3;
-      const cold = season === 'winter',
-        busy = !walking && !ice && !guy.resumeAt && season !== 'winter',
+      // rain: a yellow raincoat with the hood up over the hair, and green wellies
+      const wet = sc.wx === 'rain',
+        cold = season === 'winter' && !wet,
+        busy = !walking && !ice && !guy.resumeAt && season !== 'winter' && !wet,
         face = busy ? 's' : guy.face;
       const C = (h) => css(T(h)),
         pal = {
-          h: C('#7a4a34'),
-          H: C('#553024'),
-          i: C('#9a6444'),
+          h: C(wet ? '#f5cf2a' : '#7a4a34'),
+          H: C(wet ? '#c99a12' : '#553024'),
+          i: C(wet ? '#fbe36a' : '#9a6444'),
           s: C('#f0c39a'),
           S: C('#d39c78'),
-          y: C(cold ? '#3f8f9a' : '#e3a92f'),
-          Y: C(cold ? '#2f6f7c' : '#b98024'),
-          l: C(cold ? '#58a9b2' : '#f3c95c'),
-          t: C('#56607f'),
+          y: C(wet ? '#f5cf2a' : cold ? '#3f8f9a' : '#e3a92f'),
+          Y: C(wet ? '#c99a12' : cold ? '#2f6f7c' : '#b98024'),
+          l: C(wet ? '#fbe36a' : cold ? '#58a9b2' : '#f3c95c'),
+          t: C(wet ? '#3e4a6b' : '#56607f'),
           p: C('#2f3140'),
           P: C('#484b5e'),
-          b: C('#7a5a44'),
+          b: C(wet ? '#3f7a4a' : '#7a5a44'),
           c: C('#dba63c'),
           C: C('#b5822c'),
           w: C('#f4f5f8'),
@@ -1606,6 +1622,7 @@ export function mountScene() {
           let ch = row[i];
           if (ch === '.') continue;
           if (cold && j === 5 && (ch === 's' || ch === 'S')) ch = 'w'; // winter: a mustard beanie over the hair, a scarf at the neck
+          if (wet && j === 15 && (ch === 'p' || ch === 'P')) ch = 'b'; // wellies come up the shin
           R(pal[ch], cx - 4 + (face === 's' && dr < 0 ? 8 - i : i), fy - 17 + j);
         }
       });
@@ -1933,6 +1950,7 @@ export function mountScene() {
     const last = JSON.parse(sessionStorage.getItem('tdh-scene-shot') || 'null');
     if (last && typeof last.frame === 'number') frame = last.frame;
     if (last && last.guy && typeof last.guy.x === 'number') Object.assign(guy, last.guy);
+    if (last && typeof last.visitUntil === 'number') visitUntil = last.visitUntil;
   } catch (e) {}
   /* a visitor's own setting lasts for the visit */
   try {
@@ -1972,7 +1990,8 @@ export function mountScene() {
       e.metaKey ||
       e.altKey ||
       /INPUT|TEXTAREA/.test(document.activeElement.tagName) ||
-      document.body.dataset.kind !== 'home'
+      document.body.dataset.kind !== 'home' ||
+      goingHome
     )
       return;
     walkPath = [];
@@ -1999,6 +2018,9 @@ export function mountScene() {
     if (!b) return false;
     return x >= b[0] && x <= b[0] + b[2] && y >= b[1] && y <= b[1] + b[3];
   };
+  // the front door and its steps
+  const doorHit = ([x, y]) =>
+    !!stat && x >= stat.hx + 17 && x <= stat.hx + 29 && y >= stat.gy - 17 && y <= stat.gy + 2;
   box.addEventListener('click', (e) => {
     const point = scenePoint(e);
     const home = document.body.dataset.kind === 'home';
@@ -2007,7 +2029,28 @@ export function mountScene() {
       document.querySelector(`${nav} a[href="${box.dataset.about}"]`)?.click();
       return;
     }
-    if (!home || !guy.out) return;
+    if (home && doorHit(point)) {
+      visitUntil = Date.now() + visitLength;
+      goingHome = false;
+      if (guy.out && guy.x >= 0) {
+        // already outside: they come over to see who knocked
+        walkPath = guyPathTo(stat.hx + 23, stat.gy + 5);
+        guy.resumeAt = 0;
+        guy.wait = 0;
+      } else {
+        guy.out = true;
+        guy.x = stat.hx + 23;
+        guy.y = stat.gy + 5;
+        guy.face = 'f';
+        walkPath = [];
+        guy.resumeAt = 0;
+        guyPick();
+        guy.wait = 8;
+      }
+      draw(true);
+      return;
+    }
+    if (!home || !guy.out || goingHome) return;
     const [x, y] = point.map(Math.round);
     const path = guyPathTo(x, y);
     if (!path.length) return;
@@ -2022,7 +2065,9 @@ export function mountScene() {
     draw(true);
   });
   box.addEventListener('mousemove', (e) => {
-    box.style.cursor = guyHit(scenePoint(e)) ? 'pointer' : '';
+    const p = scenePoint(e);
+    box.style.cursor =
+      guyHit(p) || (document.body.dataset.kind === 'home' && doorHit(p)) ? 'pointer' : '';
   });
 
   /* Keep the picture still between pages: when this page is left, hand the next one a snapshot of the scene.
@@ -2038,6 +2083,7 @@ export function mountScene() {
           // where the clouds and the little person had got to, so they carry on instead of starting over
           frame,
           guy: { x: guy.x, y: guy.y, dir: guy.dir, face: guy.face, tx: guy.tx, ty: guy.ty },
+          visitUntil,
         })
       );
     } catch (e) {}
