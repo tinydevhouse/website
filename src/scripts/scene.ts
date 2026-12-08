@@ -1044,6 +1044,52 @@ export function mountScene() {
       '...yyyy..',
     ],
   };
+  /* rain: the same top in a raincoat, the hood up and framing the face, a bit of fringe showing.
+     o is the hood's darker rim, which keeps the hood apart from the coat. */
+  const GUY_TOP_RAIN = {
+    f: [
+      '..ooooo..',
+      '.oylyyyo.',
+      'oyhhihhyo',
+      'oyhsssyYo',
+      'oysssssYo',
+      'oYysSsyYo',
+      '.oYytyYo.',
+      '.yyytyyy.',
+      '.yyytyyy.',
+      '.yYytyYy.',
+      '.sYytyYs.',
+      '..yytyy..',
+    ],
+    b: [
+      '..ooooo..',
+      '.oylyyyo.',
+      'oyyyyyyyo',
+      'oyyyyyyYo',
+      'oyyyyyyYo',
+      '.oyyyyYo.',
+      '.yoYYYoy.',
+      '.yyyyyyy.',
+      '.yyyyyyy.',
+      '.yYyyyYy.',
+      '.sYyyyYs.',
+      '..yyyyy..',
+    ],
+    s: [
+      '..ooooo..',
+      '.oylyyyo.',
+      'oyyyyyyh.',
+      'oYyyyoss.',
+      'oYyyosss.',
+      'oYYyosS..',
+      '.oYYyy...',
+      '..Ylyyy..',
+      '..ylyYy..',
+      '...yyYy..',
+      '...yysy..',
+      '...yyyy..',
+    ],
+  };
   const GUY_LEGS = {
     f: [
       ['..pp.pp..', '..pp.pp..', '..pP.Pp..', '..pp.pp..', '..bb.bb..'],
@@ -1590,16 +1636,16 @@ export function mountScene() {
             ? 3
             : 1
           : Math.floor(guy.step / 1.6) & 3;
-      // rain: a yellow raincoat with the hood up over the hair, and green wellies
+      // rain: a yellow raincoat with the hood up, and green wellies
       const wet = sc.wx === 'rain',
         cold = season === 'winter' && !wet,
         busy = !walking && !ice && !guy.resumeAt && season !== 'winter' && !wet,
         face = busy ? 's' : guy.face;
       const C = (h) => css(T(h)),
         pal = {
-          h: C(wet ? '#f5cf2a' : '#7a4a34'),
-          H: C(wet ? '#c99a12' : '#553024'),
-          i: C(wet ? '#fbe36a' : '#9a6444'),
+          h: C('#7a4a34'),
+          H: C('#553024'),
+          i: C('#9a6444'),
           s: C('#f0c39a'),
           S: C('#d39c78'),
           y: C(wet ? '#f5cf2a' : cold ? '#3f8f9a' : '#e3a92f'),
@@ -1612,6 +1658,7 @@ export function mountScene() {
           c: C('#dba63c'),
           C: C('#b5822c'),
           w: C('#f4f5f8'),
+          o: C('#9a7410'),
         };
       g.globalAlpha = 0.22;
       R('#0b0c16', cx - 3, fy, 7, 1);
@@ -1621,7 +1668,7 @@ export function mountScene() {
         R(C('#e6ebf7'), cx - 3, fy, 3, 1);
         R(C('#e6ebf7'), cx + 1, fy, 3, 1);
       }
-      GUY_TOP[face].concat(GUY_LEGS[face][f]).forEach((row, j) => {
+      (wet ? GUY_TOP_RAIN : GUY_TOP)[face].concat(GUY_LEGS[face][f]).forEach((row, j) => {
         for (let i = 0; i < 9; i++) {
           let ch = row[i];
           if (ch === '.') continue;
