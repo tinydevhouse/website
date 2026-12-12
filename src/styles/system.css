@@ -386,6 +386,12 @@
   margin-top: var(--space-1);
   color: var(--ink-soft);
 }
+.blog-index .tdh-row__what {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
 .tdh-row:hover .tdh-row__title,
 .tdh-row[data-state='hover'] .tdh-row__title {
   text-decoration: underline;

@@ -11,6 +11,7 @@ import rehypeSlug from 'rehype-slug';
 import remarkDirective from 'remark-directive';
 import config from './astro-theme-config.ts';
 import { toneExpressiveCodeOptions } from './src/config/expressive-code.ts';
+import remarkBlogExcerpt from './src/plugins/remark-blog-excerpt.mjs';
 import remarkWaffleEmoji from './src/plugins/remark-waffle-emoji.mjs';
 
 // https://astro.build/config
@@ -47,7 +48,7 @@ export default defineConfig({
   markdown: {
     syntaxHighlight: false,
     processor: unified({
-      remarkPlugins: [remarkDirective, remarkWaffleEmoji],
+      remarkPlugins: [remarkDirective, remarkBlogExcerpt, remarkWaffleEmoji],
       rehypePlugins: [
         [rehypeExpressiveCode, toneExpressiveCodeOptions],
         rehypeSlug,

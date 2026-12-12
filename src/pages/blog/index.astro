@@ -1,5 +1,5 @@
 ---
-import { getCollection } from 'astro:content';
+import { getCollection, render } from 'astro:content';
 import readingTimeLib from 'reading-time';
 import FormattedDate from '../../components/FormattedDate.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
@@ -12,22 +12,20 @@ const [localPosts, devlogArticles] = await Promise.all([
   getCollection('blog', (post) => !post.data.draft),
   getCollection('devlogArticles'),
 ]);
-const posts = [
-  ...localPosts.map(({ id, body, data: { title, description, pubDate } }) => ({
-    id,
-    body,
-    title,
-    description,
-    pubDate,
-  })),
-  ...devlogArticles.map(({ id, data }) => ({
-    id,
-    title: data.title,
-    description: data.description,
-    pubDate: new Date(data.createdAt),
-    body: data.text,
-  })),
-].sort((a, b) => b.pubDate.valueOf() - a.pubDate.valueOf());
+const posts = await Promise.all(
+  [...localPosts, ...devlogArticles].map(async (post) => {
+    const { remarkPluginFrontmatter } = await render(post);
+    const excerpt = remarkPluginFrontmatter.blogExcerpt;
+    return {
+      id: post.id,
+      body: post.body,
+      title: post.data.title,
+      pubDate: post.collection === 'blog' ? post.data.pubDate : new Date(post.data.createdAt),
+      excerpt: typeof excerpt === 'string' ? excerpt : '',
+    };
+  })
+);
+posts.sort((a, b) => b.pubDate.valueOf() - a.pubDate.valueOf());
 const minutes = (body = '') => Math.max(1, Math.round(readingTimeLib(body).minutes));
 ---
 
@@ -43,7 +41,7 @@ const minutes = (body = '') => Math.max(1, Math.round(readingTimeLib(body).minut
                 <FormattedDate date={post.pubDate} /> · {tr.readingTime(minutes(post.body))}
               </p>
               <span class="tdh-row__title">{post.title}</span>
-              {post.description.trim() && <span class="tdh-row__what">{post.description}</span>}
+              {post.excerpt && <span class="tdh-row__what">{post.excerpt}</span>}
             </a>
           </li>
         ))
