@@ -1,14 +1,53 @@
 ---
-/**
- * Devlog.astro — short notes from the Devlog app. The list is empty in the built page and filled
- * in the browser by scripts/devlog.ts, so new notes appear without rebuilding the site.
- */
-import config from '../../astro-theme-config';
-import { DATE_LOCALE } from '../consts';
+import { getCollection } from 'astro:content';
+import DevlogMedia from './DevlogMedia.astro';
+import FormattedDate from './FormattedDate.astro';
+
+const notes = (await getCollection('devlogNotes')).sort(
+  (a, b) => Date.parse(b.data.createdAt) - Date.parse(a.data.createdAt)
+);
 ---
 
-<div class="devlog" data-devlog-feed={config.devlog.feedUrl} data-devlog-locale={DATE_LOCALE}>
-  <p class="tdh-meta devlog__status" role="status">Loading notes…</p>
-  <ol class="tdh-rows devlog__list" hidden></ol>
-  <noscript><p class="tdh-lede">Notes need JavaScript to load.</p></noscript>
+<div class="devlog" data-devlog>
+  {
+    notes.length ? (
+      <ol class="devlog__list" role="list">
+        {notes.map(({ data: note }) => {
+          const photos = note.attachments.filter((file) => file.kind === 'image');
+          const firstPhoto = note.attachments.findIndex((file) => file.kind === 'image');
+
+          return (
+            <li class="devlog__post" id={`note-${note.id}`}>
+              <p class="tdh-meta devlog__date">
+                <FormattedDate date={new Date(note.createdAt)} />
+              </p>
+              {note.attachments.map((file, index) =>
+                file.kind !== 'image' || photos.length === 1 ? (
+                  <DevlogMedia file={file} />
+                ) : index === firstPhoto ? (
+                  <div class="devlog__carousel">
+                    <div
+                      class="devlog__carousel-track"
+                      tabindex="0"
+                      role="group"
+                      aria-label="Photos"
+                    >
+                      {photos.map((photo) => (
+                        <DevlogMedia file={photo} />
+                      ))}
+                    </div>
+                  </div>
+                ) : null
+              )}
+              <div class="devlog__footer">
+                {note.text && <p class="devlog__text">{note.text}</p>}
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    ) : (
+      <p class="tdh-meta">No notes yet.</p>
+    )
+  }
 </div>

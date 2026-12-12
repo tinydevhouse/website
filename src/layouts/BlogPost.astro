@@ -11,7 +11,10 @@ import { getUiText } from '../ui';
 import { withBase } from '../utils/paths';
 import { serializeScriptJson } from '../utils/serialize-script-json';
 
-type Props = CollectionEntry<'blog'>['data'] & {
+type Props = Pick<
+  CollectionEntry<'blog'>['data'],
+  'title' | 'description' | 'pubDate' | 'updatedDate' | 'heroImage' | 'category'
+> & {
   readingTime?: number;
   readingTimeWithoutWaffles?: number;
   relatedProjects?: CollectionEntry<'projects'>[];

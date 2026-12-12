@@ -1,6 +1,7 @@
 ---
 import { type CollectionEntry, getCollection, render } from 'astro:content';
 import readingTimeLib from 'reading-time';
+import DevlogMedia from '../../components/DevlogMedia.astro';
 import BlogPost from '../../layouts/BlogPost.astro';
 
 export async function getStaticPaths() {
@@ -9,7 +10,7 @@ export async function getStaticPaths() {
     .filter((p) => !p.data.draft)
     .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 
-  return allPosts.map((post) => {
+  const routes = allPosts.map((post) => {
     const slug = post.id;
     const linkedProjectIds = new Set(post.data.projects);
 
@@ -30,19 +31,48 @@ export async function getStaticPaths() {
       },
     };
   });
+
+  const devlogArticles = await getCollection('devlogArticles');
+  const localSlugs = new Set(allPosts.map((post) => post.id));
+  if (devlogArticles.some((post) => localSlugs.has(post.id))) {
+    throw new Error('A Devlog article and a local blog post use the same slug.');
+  }
+
+  return [
+    ...routes,
+    ...devlogArticles.map((post) => ({ params: { slug: post.id }, props: { post } })),
+  ];
 }
 
-interface Props {
-  post: CollectionEntry<'blog'>;
-  relatedProjects: CollectionEntry<'projects'>[];
-  relatedPosts: CollectionEntry<'blog'>[];
-}
+type Props =
+  | {
+      post: CollectionEntry<'blog'>;
+      relatedProjects: CollectionEntry<'projects'>[];
+      relatedPosts: CollectionEntry<'blog'>[];
+    }
+  | {
+      post: CollectionEntry<'devlogArticles'>;
+      relatedProjects?: never;
+      relatedPosts?: never;
+    };
 
 const { post, relatedProjects, relatedPosts } = Astro.props;
 const { Content } = await render(post);
 
-const bodyWithoutWaffles = (post.body ?? '').replace(/:::waffle[\s\S]*?:::/g, '');
-const readingTime = Math.max(1, Math.round(readingTimeLib(post.body ?? '').minutes));
+const article = post.collection === 'devlogArticles' ? post.data : undefined;
+const metadata =
+  post.collection === 'devlogArticles'
+    ? {
+        title: post.data.title,
+        description: post.data.description,
+        category: post.data.category ?? undefined,
+        pubDate: new Date(post.data.createdAt),
+        updatedDate: post.data.updatedAt ? new Date(post.data.updatedAt) : undefined,
+      }
+    : post.data;
+const body = post.body ?? '';
+const bodyWithoutWaffles = body.replace(/:::waffle[\s\S]*?:::/g, '');
+const readingTime = Math.max(1, Math.round(readingTimeLib(body).minutes));
 const readingTimeWithoutWaffles = Math.max(
   1,
   Math.round(readingTimeLib(bodyWithoutWaffles).minutes)
@@ -50,12 +80,12 @@ const readingTimeWithoutWaffles = Math.max(
 ---
 
 <BlogPost
-  {...post.data}
+  {...metadata}
   readingTime={readingTime}
   readingTimeWithoutWaffles={readingTimeWithoutWaffles}
-  focusEffect={post.data.focusEffect}
   relatedProjects={relatedProjects}
   relatedPosts={relatedPosts}
 >
   <Content />
+  {article?.attachments.map((file) => <DevlogMedia file={file} />)}
 </BlogPost>

@@ -83,3 +83,7 @@ Netlify settings:
 | Build command    | `pnpm build`    |
 | Output directory | `dist`          |
 | Node version     | 24.15.0 or newer |
+
+Set `DEVLOG_FEED_URL` in Netlify’s production build environment using the feed URL from Devlog Settings. Rotate the feed token that was previously published with the site and use the replacement URL. For a local production build, set the same variable in an untracked `.env` file.
+
+After the Devlog update is live, create a Netlify build hook for the production branch (`main`) and paste its URL into Devlog Settings under **Deploy hook**. Publishing, editing, unpublishing, or deleting a published note or article will then request a new build.

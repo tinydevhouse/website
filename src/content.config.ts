@@ -1,6 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { devlogArticle, devlogNote, fetchDevlog } from './utils/devlog-feed';
 
 const blog = defineCollection({
   // Load Markdown and MDX files in the `src/content/blog/` directory.
@@ -78,4 +79,28 @@ const micros = defineCollection({
     }),
 });
 
-export const collections = { blog, projects, micros };
+const devlogNotes = defineCollection({
+  schema: devlogNote,
+  loader: async () => devlogNote.array().parse(await fetchDevlog('note')),
+});
+
+const devlogArticles = defineCollection({
+  schema: devlogArticle,
+  loader: {
+    name: 'devlog-articles',
+    async load({ store, parseData, renderMarkdown }) {
+      const posts = devlogArticle.array().parse(await fetchDevlog('post'));
+      store.clear();
+      for (const post of posts) {
+        store.set({
+          id: post.slug,
+          data: await parseData({ id: post.slug, data: post }),
+          body: post.text,
+          rendered: await renderMarkdown(post.text),
+        });
+      }
+    },
+  },
+});
+
+export const collections = { blog, projects, micros, devlogNotes, devlogArticles };

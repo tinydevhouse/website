@@ -171,6 +171,18 @@
   gap: var(--space-12);
 }
 
+.tdh-content--index {
+  padding-top: var(--space-12);
+}
+
+.blog-index {
+  max-width: 600px;
+}
+
+.blog-index .tdh-meta {
+  margin-bottom: var(--space-1);
+}
+
 /* tabs: joined to the panel, no line under the current one */
 .tdh-tabs {
   display: flex;
@@ -207,6 +219,7 @@
 }
 .tdh-tab[aria-current='page'] {
   background: var(--paper);
+  font-weight: 700;
   padding-bottom: var(--space-3);
   margin-bottom: 0;
 }

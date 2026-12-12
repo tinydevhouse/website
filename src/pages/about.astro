@@ -26,11 +26,10 @@ const external = (href: string) => /^https?:/.test(href);
 ---
 
 <BaseLayout title="About" description={leadParagraphs[0]}>
-  <main id="main-content" class="tdh-content about-page">
+  <main id="main-content" class="tdh-content tdh-content--index about-page">
     <!-- The studio on the left, the person behind it on the right. -->
     <section class="about-hero" aria-labelledby="about-title">
       <div class="about-intro">
-        <p class="section-label">About</p>
         <h1 id="about-title" class="tdh-title">
           {headlineFirst}<br />
           {headlineSecond}

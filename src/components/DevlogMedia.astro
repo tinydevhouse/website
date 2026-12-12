@@ -1,0 +1,32 @@
+---
+import type { DevlogAttachment } from '../utils/devlog-feed';
+
+interface Props {
+  file: DevlogAttachment;
+}
+
+const { file } = Astro.props;
+---
+
+{
+  file.kind === 'image' ? (
+    <img class="devlog__media" src={file.url} alt="" loading="lazy" />
+  ) : file.kind === 'video' ? (
+    <video class="devlog__media" src={file.url} controls preload="metadata" playsinline />
+  ) : (
+    <audio class="devlog__audio" src={file.url} controls preload="metadata" />
+  )
+}
+
+<style>
+  .devlog__media,
+  .devlog__audio {
+    display: block;
+    max-width: 100%;
+  }
+
+  img,
+  video {
+    height: auto;
+  }
+</style>
