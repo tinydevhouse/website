@@ -22,7 +22,7 @@ export const devlogArticle = devlogNote.extend({
   category: z.string().nullable(),
 });
 
-export async function fetchDevlog(kind: 'note' | 'post'): Promise<unknown> {
+export async function fetchDevlog(kind: 'note' | 'post'): Promise<unknown[]> {
   const feedUrl = import.meta.env.DEVLOG_FEED_URL?.trim();
   if (!feedUrl) {
     if (import.meta.env.DEV) return [];
@@ -60,6 +60,11 @@ export async function fetchDevlog(kind: 'note' | 'post'): Promise<unknown> {
   const token = url.searchParams.get('token');
   if (token && JSON.stringify(data).includes(token)) {
     throw new Error(`Devlog ${kind} feed returned its private token in publishable content.`);
+  }
+  if (!Array.isArray(data)) {
+    throw new Error(
+      `Devlog ${kind} feed did not return a list. Set DEVLOG_FEED_URL to the Feed URL from Devlog Settings (/api/public/posts), not the Netlify build-hook URL.`
+    );
   }
   return data;
 }
