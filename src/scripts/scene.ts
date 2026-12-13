@@ -1235,11 +1235,21 @@ export function mountScene() {
     }
     return skate && guyPick(false);
   }
+  // daytime and dry, or a visit the door knock started
+  const outHours = () =>
+    (stat.sc.t >= 7 && stat.sc.t < 19.5 && stat.sc.wx !== 'rain') || Date.now() < visitUntil;
+  /* walking them yourself while the door is calling them home cancels the call,
+     unless it is time to go in anyway (night, rain) */
+  function cancelCallHome() {
+    if (!goingHome || !stat || Date.now() >= stayInUntil || !outHours()) return false;
+    stayInUntil = 0;
+    goingHome = false;
+    walkPath = [];
+    return true;
+  }
   function guyTick() {
-    const { sc, frozen, hx, gy } = stat,
-      now = Date.now(),
-      out =
-        now >= stayInUntil && ((sc.t >= 7 && sc.t < 19.5 && sc.wx !== 'rain') || now < visitUntil);
+    const { frozen, hx, gy } = stat,
+      out = Date.now() >= stayInUntil && outHours();
     const goIn = () => {
       guy.out = false;
       guy.x = -1;
@@ -2043,7 +2053,7 @@ export function mountScene() {
       e.altKey ||
       /INPUT|TEXTAREA/.test(document.activeElement.tagName) ||
       document.body.dataset.kind !== 'home' ||
-      goingHome
+      (goingHome && !cancelCallHome())
     )
       return;
     walkPath = [];
@@ -2084,7 +2094,7 @@ export function mountScene() {
     if (home && doorHit(point)) {
       if (guy.out && guy.x >= 0 && !goingHome) {
         // already outside: the door calls them home, and the next tick walks them back to it
-        visitUntil = 0;
+        // (a visit keeps running underneath, so walking them yourself can cancel the call)
         stayInUntil = Date.now() + visitLength;
         guy.resumeAt = 0;
         guy.wait = 0;
@@ -2111,10 +2121,10 @@ export function mountScene() {
       draw(true);
       return;
     }
-    if (!home || !guy.out || goingHome) return;
+    if (!home || !guy.out) return;
     const [x, y] = point.map(Math.round);
     const path = guyPathTo(x, y);
-    if (!path.length) return;
+    if (!path.length || (goingHome && !cancelCallHome())) return;
     if (calm) {
       guyMove(x, y);
       guyRest();
