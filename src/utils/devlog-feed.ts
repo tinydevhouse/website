@@ -23,10 +23,10 @@ export const devlogArticle = devlogNote.extend({
 });
 
 export async function fetchDevlog(kind: 'note' | 'post'): Promise<unknown[]> {
-  const feedUrl = import.meta.env.DEVLOG_FEED_URL?.trim();
+  const feedUrl = import.meta.env.NOTE_TO_POST_FEED_URL?.trim();
   if (!feedUrl) {
     if (import.meta.env.DEV) return [];
-    throw new Error('Set DEVLOG_FEED_URL in the production build environment.');
+    throw new Error('Set NOTE_TO_POST_FEED_URL in the production build environment.');
   }
 
   let url: URL;
@@ -34,7 +34,7 @@ export async function fetchDevlog(kind: 'note' | 'post'): Promise<unknown[]> {
     url = new URL(feedUrl);
     if (!['https:', 'http:'].includes(url.protocol)) throw new Error();
   } catch {
-    throw new Error('DEVLOG_FEED_URL must be an absolute HTTP or HTTPS URL.');
+    throw new Error('NOTE_TO_POST_FEED_URL must be an absolute HTTP or HTTPS URL.');
   }
 
   if (kind === 'post') url.searchParams.set('kind', 'post');
@@ -63,7 +63,7 @@ export async function fetchDevlog(kind: 'note' | 'post'): Promise<unknown[]> {
   }
   if (!Array.isArray(data)) {
     throw new Error(
-      `Devlog ${kind} feed did not return a list. Set DEVLOG_FEED_URL to the Feed URL from Devlog Settings (/api/public/posts), not the Netlify build-hook URL.`
+      `Devlog ${kind} feed did not return a list. Set NOTE_TO_POST_FEED_URL to the Feed URL from Devlog Settings (/api/public/posts), not the Netlify build-hook URL.`
     );
   }
   return data;
