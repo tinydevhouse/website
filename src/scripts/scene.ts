@@ -223,6 +223,13 @@ export function mountScene() {
     [7.9, 15.9],
     [8.6, 15.5],
   ];
+  // Keep the clock and UI on their normal schedule. Only the landscape is tinted.
+  const LIGHT = {
+    winter: { sky: ['#899fbe', '#a8bbce', '#c4d0db', '#eee5db'], gain: [0.83, 0.87, 0.94], sun: [247, 232, 199], strength: 0.67 },
+    spring: { sky: ['#88a8da', '#a9c5e5', '#cddfee', '#edf1ee'], gain: [0.94, 0.96, 0.97], sun: [255, 238, 184], strength: 0.86 },
+    summer: { sky: ['#7aa2ee', '#a0bef4', '#c8d9fa', '#eaf0fd'], gain: [1, 1, 1], sun: [255, 232, 150], strength: 1 },
+    autumn: { sky: ['#8496b4', '#a4b2c7', '#c7ccd1', '#eadac7'], gain: [0.9, 0.85, 0.81], sun: [249, 213, 163], strength: 0.72 },
+  };
   const WX = {
     clear: { label: 'clear', cover: 0.06, gloom: 0 },
     partly: { label: 'some cloud', cover: 0.4, gloom: 0.12 },
@@ -328,7 +335,6 @@ export function mountScene() {
     return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
   };
   const SKY_N = ['#0d0e1c', '#16182b', '#22253d', '#333857'].map(hex);
-  const SKY_D = ['#7aa2ee', '#a0bef4', '#c8d9fa', '#eaf0fd'].map(hex);
   const SKY_G = ['#474c84', '#8d7db6', '#e797a6', '#fcc68f'].map(hex);
   const LIT = hex('#f9d98a'),
     LIT_HI = hex('#fdeebb');
@@ -359,11 +365,13 @@ export function mountScene() {
     const sc = now(),
       m = sc.month,
       season = SEASON[m],
+      light = LIGHT[season],
+      daySky = light.sky.map(hex),
       wx = WX[sc.wx],
       d = daylight(sc.t, m),
       tw = 1 - Math.abs(2 * d - 1);
-    const snowy = season === 'winter' && sc.temp <= 1,
-      frozen = snowy; // snow only settles in a cold winter; falling snow alone changes nothing on the ground
+    const snowy = season === 'winter' && sc.wx === 'snow' && sc.temp <= 0,
+      frozen = season === 'winter' && sc.temp < 0;
     const gloom = wx.gloom,
       st = houseState(sc.t, d),
       dark = d < 0.5;
@@ -371,7 +379,7 @@ export function mountScene() {
     const bands = [];
     for (let b = 0; b <= NB; b++) {
       const f = b / NB;
-      let c = mix(lerpStops(SKY_N, f), lerpStops(SKY_D, f), d);
+      let c = mix(lerpStops(SKY_N, f), lerpStops(daySky, f), d);
       c = mix(c, lerpStops(SKY_G, f), tw * (0.2 + 0.8 * f) * 0.9 * (1 - gloom * 0.6));
       bands.push(mix(c, grey, gloom * 0.72));
     }
@@ -379,7 +387,8 @@ export function mountScene() {
     // one way to light every object: its day colour sinks to a blue night colour, greys under cloud, warms at dusk
     const T = (h) => {
       const c = typeof h === 'string' ? hex(h) : h;
-      let o = mix([c[0] * 0.2 + 12, c[1] * 0.23 + 15, c[2] * 0.33 + 30], c, d);
+      const lit = c.map((channel, i) => channel * light.gain[i]);
+      let o = mix([c[0] * 0.2 + 12, c[1] * 0.23 + 15, c[2] * 0.33 + 30], lit, d);
       o = mix(o, [lum(o), lum(o), lum(o) * 1.06], gloom * 0.3);
       return mix(o, SKY_G[3], tw * 0.14 * (1 - gloom));
     };
@@ -388,32 +397,20 @@ export function mountScene() {
       below = H - yW; // the far shore: where land meets water. Higher on a phone, so the house clears the speech box.
     const r0 = new Int16Array(W),
       r1 = new Int16Array(W),
-      fTop = new Int16Array(W),
-      fBase = new Int16Array(W),
-      fTop2 = new Int16Array(W),
-      fr = new Int16Array(W);
+      fr = new Int16Array(W),
+      forest = new Array(W * 26);
     for (let x = 0; x < W; x++) {
+      // Overlapping ridges above the lake, falling away behind the cottage.
+      const u = x / W;
+      const hill = (center, width) => Math.exp(-(((u - center) / width) ** 2));
+      const rough = Math.sin(x * 0.085) * 1.2 + Math.sin(x * 0.23) * 0.6;
       r0[x] = Math.round(
-        yW - H * 0.085 - Math.sin(x * 0.008 + 4) * H * 0.03 - Math.sin(x * 0.021 + 1) * H * 0.012
+        yW - H * (0.092 + 0.083 * hill(0.19, 0.116) + 0.054 * hill(0.36, 0.088)
+          + 0.026 * hill(0.02, 0.07) + 0.031 * hill(0.98, 0.1)) - rough
       );
       r1[x] = Math.round(
-        yW - H * 0.05 - Math.sin(x * 0.013 + 2) * H * 0.02 - Math.sin(x * 0.034) * H * 0.008
-      );
-      const base = yW - H * 0.012 - Math.sin(x * 0.021 + 0.7) * H * 0.008,
-        i = Math.floor(x / 5),
-        th = 3 + hash(i, 7) * 8;
-      const off = (x - i * 5 - 2) / 2.6,
-        leafyTree = hash(i, 17) < 0.42;
-      fBase[x] = Math.round(base);
-      const i2 = Math.floor(x / 7);
-      fTop2[x] = Math.round(
-        base - 3 - Math.max(0, (5 + hash(i2, 23) * 9) * (1 - Math.abs((x - i2 * 7 - 3) / 3.6)))
-      );
-      fTop[x] = Math.round(
-        base -
-          (leafyTree
-            ? (season === 'winter' ? 0.55 : 0.8) * th * Math.sqrt(Math.max(0, 1 - off * off * 0.8))
-            : Math.max(0, th * (1 - Math.abs(off))))
+        yW - H * (0.057 + 0.054 * hill(0.035, 0.115) + 0.046 * hill(0.31, 0.112)
+          + 0.022 * hill(0.56, 0.09)) + rough * 0.5 - hash(x, 189) * 1.6
       );
       fr[x] = Math.round(
         yW +
@@ -448,11 +445,11 @@ export function mountScene() {
       spring: ['#a2c687', '#8fb578', '#bde3a6'],
       summer: ['#87b575', '#709f68', '#a6d890'],
       autumn: ['#b6b674', '#a2a263', '#ccd885'],
-      winter: ['#a2b089', '#8c9c76', '#b6c29c'],
+      winter: ['#97a47e', '#828f6f', '#b0b992'],
     }[snowy ? 'snow' : season].map(T);
-    const farC = mix(T('#6f86b3'), HZ, 0.5),
+    const farC = mix(T('#526f8a'), HZ, 0.42 + gloom * 0.19),
       farHaze = mix(farC, HZ, 0.55),
-      far0 = mix(farC, HZ, 0.62),
+      far0 = mix(farC, HZ, 0.44),
       far0Haze = mix(farC, HZ, 0.85);
     const forC = mix(T(season === 'autumn' ? '#4c7256' : '#3e6c5b'), HZ, 0.22),
       forDk = mix(forC, T('#1f3a35'), 0.5),
@@ -474,8 +471,41 @@ export function mountScene() {
       ],
       winter: [['#928c99', '#7c7684']],
     }[season].map((p) => p.map((c) => mix(T(c), HZ, 0.2)));
-    const forBack = mix(forC, HZ, 0.52);
-    const deep = T('#38598f');
+    // Paint overlapping stands from the hazy ridge down to the waterline.
+    // Row zero is the shore, so the same pixels can be reflected in the lake.
+    const frost = mix(snowC, HZ, 0.35);
+    for (let layer = 0; layer < 3; layer++) {
+      const haze = [0.55, 0.22, 0.06][layer] + gloom * 0.12;
+      for (let cx = -4, seed = layer * 1000; cx < W + 6; seed++) {
+        const grove = Math.floor((cx + 9) / 21);
+        const leafy = layer === 1 && hash(grove, 17) + hash(seed, 19) * 0.5 > 0.56;
+        const radius = leafy ? 4 + Math.floor(hash(seed, 6) * 4) : 3 + Math.floor(hash(seed, 6) * 3);
+        const rise = 0.5 + 0.5 * Math.sin(cx * 0.068 + layer * 2);
+        const height = Math.round([8, 6, 2][layer] + rise * 4 + hash(seed, 7) * [7, 8, 5][layer]);
+        const tones = leafFar[Math.floor(hash(grove, 18) * leafFar.length)];
+        const light = leafy ? tones[0] : mix(forC, HZ, hash(seed, 8) * 0.2);
+        const dark = leafy ? tones[1] : forDk;
+        for (let dx = -radius; dx <= radius; dx++) {
+          const x = cx + dx;
+          if (x < 0 || x >= W) continue;
+          const edge = Math.abs(dx) / radius;
+          const top = leafy
+            ? height - Math.round(radius * (1 - Math.sqrt(1 - edge * edge)) + hash(x, seed))
+            : height - Math.round(edge * height * 0.72);
+          for (let row = top; row >= 0; row--) {
+            const depth = (height - row) / height;
+            if (!leafy && dx && row > 2 && (height - row) % 4 === 3 && edge > depth) continue;
+            const shade = smooth(depth * 0.85 + dx / radius * 0.24 + hash(x >> 1, row >> 1) * 0.2);
+            let color = mix(light, dark, shade);
+            if (leafy) color = mix(color, forDk, smooth((depth - 0.48) * 2));
+            if (snowy && row === top && hash(x, seed) < 0.55) color = frost;
+            forest[row * W + x] = mix(color, HZ, haze);
+          }
+        }
+        cx += Math.max(2, Math.floor(radius * (0.8 + hash(seed, 5) * 0.8)));
+      }
+    }
+    const deep = T(season === 'winter' ? '#526c83' : '#38598f');
     const waterB = bands.map((c) => (frozen ? mix(T('#e2e9f6'), c, 0.3) : mix(c, deep, 0.34)));
     terC.width = W;
     terC.height = H;
@@ -505,37 +535,19 @@ export function mountScene() {
           if (!frozen && depth < 16) {
             const ripple = hash(x >> 3, y);
             const sx = Math.max(0, Math.min(W - 1, x + Math.round((ripple - 0.5) * depth)));
-            const sy = yW - 1 - depth;
-            const source = (sy * W + sx) * 4;
-            if (sy >= fTop[sx] && td[source + 3]) {
+            const reflected = forest[depth * W + sx];
+            if (reflected) {
               const strength = (1 - depth / 16) * (0.28 + ripple * 0.45);
-              c = mix(c, td.subarray(source, source + 3), strength);
+              c = mix(c, reflected, strength);
             }
           }
           if (frozen && hash(x >> 2, y) < 0.012) c = T('#b9c6e2');
-        } else if (y >= fTop[x]) {
-          const ti = Math.floor(x / 5);
-          if (hash(ti, 17) < 0.42 && y <= fBase[x]) {
-            const lf = leafFar[(hash(ti, 18) * leafFar.length) | 0];
-            c =
-              snowy && y < fTop[x] + 2 && hash(x, y) < 0.4
-                ? snowC
-                : season === 'winter' && hash(x, y) < 0.3
-                  ? forC
-                  : lf[bay(x + ti, y) < 0.4 ? 1 : 0];
-          } else
-            c =
-              snowy && y < fTop[x] + 3 && hash(x, y) < 0.5
-                ? snowC
-                : bay(x, y) < ((y - fTop[x]) / (yW - fTop[x] + 1)) * 0.7
-                  ? forDk
-                  : forC;
-        } else if (y >= fTop2[x]) {
-          c = snowy && y < fTop2[x] + 2 && hash(x, y) < 0.35 ? mix(snowC, HZ, 0.4) : forBack;
+        } else if (y >= yW - 26 && forest[(yW - 1 - y) * W + x]) {
+          c = forest[(yW - 1 - y) * W + x];
         } else if (y >= r1[x]) {
-          c = bay(x, y) < ((y - r1[x]) / (yW - r1[x] + 1)) * 0.8 ? farHaze : farC;
+          c = mix(farC, farHaze, smooth((y - r1[x]) / (yW - r1[x])));
         } else if (y >= r0[x]) {
-          c = bay(x, y) < ((y - r0[x]) / (yW - r0[x] + 1)) * 0.9 ? far0Haze : far0;
+          c = mix(far0, far0Haze, smooth((y - r0[x]) / (yW - r0[x])));
         }
         if (!c) continue;
         const o = (y * W + x) * 4;
@@ -572,18 +584,26 @@ export function mountScene() {
     }
 
     // when the sun is out, things throw a soft dithered shadow towards us, leaning away from the sun
-    const [rise0, set0] = SUN[m],
-      sunP = (sc.t - rise0) / (set0 - rise0),
-      sunUp = sunP > 0.03 && sunP < 0.97 && gloom < 0.5;
-    const sunX = W * (phone() ? 0.14 + 0.72 * sunP : 0.47 + 0.47 * sunP),
-      sunE = Math.max(0.28, Math.sin(Math.PI * sunP)),
+    const [rise, set] = SUN[m],
+      hours = set - rise,
+      sunP = (sc.t - rise) / hours,
+      longDay = Math.max(0, Math.min(1, (hours - 7) / 11)),
+      center = phone() ? 0.5 : 0.705 + 0.075 * (1 - longDay),
+      arcWidth = 0.62 + 0.38 * longDay,
+      sunX = W * (center + (phone() ? 0.72 : 0.47) * arcWidth * (sunP - 0.5)),
+      // Midwinter noon clears the ridge by just over one solar diameter.
+      horizon = r0[Math.floor(center * W)],
+      noonY = (horizon - 16) * (1 - longDay) + yW * 0.19 * longDay,
+      sunY = horizon - (horizon - noonY) * Math.sin(Math.PI * sunP),
+      sunUp = sunP > 0.03 && sunP < 0.97 && gloom < 0.5,
+      sunE = Math.max(0.28, (0.93 - sunY / yW) / 0.74),
       shadeC = css(mix(GROUND[1], T('#27304d'), 0.5));
     const shadow = (x0, w, hgt, taper, drop = 0) => {
       if (!sunUp) return;
       const L = Math.min(26, Math.round((hgt * 0.42) / sunE)),
         lean = Math.max(-1.3, Math.min(1.3, ((x0 + w / 2 - sunX) / W) * 3.2));
       c2.fillStyle = shadeC;
-      c2.globalAlpha = 0.5 * (1 - gloom);
+      c2.globalAlpha = 0.5 * light.strength * (1 - gloom);
       for (let j = 0; j < L; j++) {
         const ww = taper ? Math.max(1, Math.round(w * (1 - j / L))) : w,
           xs = Math.round(x0 + (w - ww) / 2 + lean * j);
@@ -624,14 +644,6 @@ export function mountScene() {
     }
     R(woodD, jx + 8, jy - 16, 1, 3);
     R(woodD, jx + 13, jy - 16, 1, 3);
-    if (!frozen) {
-      const bx0 = jx - 16,
-        by = jy - 11;
-      R(T('#f4f5f8'), bx0, by, 12, 2);
-      R(T('#f4f5f8'), bx0 + 1, by + 2, 10, 1);
-      R(T('#c24d47'), bx0, by, 12, 1);
-      R(woodD, bx0 + 4, by - 1, 4, 1);
-    }
     if (!snowy)
       for (let i = 0; i < W * 0.07; i++) {
         const x = Math.round(W * (0.02 + hash(i, 21) * 0.27)),
@@ -640,6 +652,16 @@ export function mountScene() {
         R(T('#b8a868'), x, fr[x] - h, 1, h);
         R(T('#8a7448'), x, fr[x] - h, 1, 2);
       }
+
+    if (season !== 'winter') {
+      const hull = T('#f4f5f8'),
+        rim = T('#c24d47');
+      const x = jx - 16, y = jy - 11;
+      R(hull, x, y, 12, 2);
+      R(hull, x + 1, y + 2, 10, 1);
+      R(rim, x, y, 12, 1);
+      R(woodD, x + 4, y - 1, 4, 1);
+    }
 
     // Spruce rows are centered on the trunk. Keep the small silhouettes legible at 1:1.
     const tallSpruce = [
@@ -700,19 +722,28 @@ export function mountScene() {
       'dd.DggD.dd',
       'DgD',
     ];
-    const spruceLight = T(season === 'spring' ? '#82b772' : '#67985e');
+    // Keep the trunk visible below the canopy, with softer glimpses through the branches.
+    const green = T({
+      spring: '#699265',
+      summer: '#53815c',
+      autumn: '#5e805e',
+      winter: '#55736a',
+    }[season]);
+    const bark = T('#795949');
+    const spruceLight = mix(green, T('#b4c680'), 0.26);
     const needles = {
-      d: T('#527e59'),
-      D: T('#355c49'),
-      g: T('#487752'),
-      L: T('#345e49'),
-      B: T('#482e32'),
-      b: T('#ac6439'),
+      d: mix(green, spruceLight, 0.45),
+      D: mix(green, T('#354e48'), 0.4),
+      g: green,
+      L: mix(green, T('#354e48'), 0.22),
+      B: mix(green, bark, 0.46),
+      b: mix(green, bark, 0.25),
     };
+    const snowTips = mix(snowC, green, 0.22);
     const spruce = (x, rows, trunk) => {
       const by = fr[x] + 1;
-      R(needles.B, x - 1, by - trunk, 3, trunk + 1);
-      R(needles.b, x, by - trunk, 1, trunk);
+      R(bark, x - 1, by - trunk, 3, trunk + 1);
+      R(T('#996e50'), x, by - trunk, 1, trunk);
       rows.forEach((row, i) => {
         const left = x - Math.floor(row.length / 2);
         for (let j = 0; j < row.length; j++) {
@@ -720,7 +751,7 @@ export function mountScene() {
           if (pixel === '.') continue;
           const cap = snowy && (pixel === 'd' || pixel === 'L');
           const sunlit = pixel === 'g' && j < row.length * 0.42;
-          R(cap ? snowC : sunlit ? spruceLight : needles[pixel], left + j, by - trunk - rows.length + i);
+          R(cap ? snowTips : sunlit ? spruceLight : needles[pixel], left + j, by - trunk - rows.length + i);
         }
       });
     };
@@ -742,47 +773,37 @@ export function mountScene() {
         ['#c79030', '#e3b043', '#f4d168'],
       ],
     }[season];
-    // a crown is one solid mass of leaves: lit from the upper left, shaded underneath, in small tufts.
-    // No overlapping see-through circles.
+    // A broken skyline and a shared underside keep the foliage in a single canopy.
     const crown = (cx, cy, r, tones, seed) => {
-      const lobes = [
-        [0, -0.55, 0.95],
-        [-0.8, 0.1, 0.8],
-        [0.8, 0.15, 0.8],
-        [0.05, 0.5, 0.75],
-      ].map(([ox, oy, k]) => [cx + ox * r, cy + oy * r, r * k]); // back to front
       const [dk, md, lt] = tones.map((c) => (typeof c === 'string' ? hex(c) : c));
-      const tS = T(mix(dk, [28, 38, 60], 0.38)),
-        tD = T(dk),
-        tM = T(md),
-        tL = T(lt),
-        tH = T(mix(lt, [255, 250, 200], 0.22)),
-        reach = Math.ceil(r * 1.9);
-      for (let dy = -reach; dy <= reach; dy++)
-        for (let dx = -reach; dx <= reach; dx++) {
-          const x = cx + dx,
-            y = cy + dy;
-          let L = null;
-          for (const b of lobes) if (Math.hypot(x - b[0], y - b[1]) <= b[2] + 0.3) L = b;
-          if (!L) continue;
-          const u = (x - L[0]) / L[2],
-            v = (y - L[1]) / L[2],
-            rim = Math.hypot(u, v),
-            dh = Math.hypot(u + 0.34, v + 0.4) + (hash(x + seed, y) - 0.5) * 0.18;
-          R(
-            rim > 0.84 && (v > 0.25 || u > 0.55)
-              ? tS
-              : dh < 0.26
-                ? tH
-                : dh < 0.62
-                  ? tL
-                  : v > 0.38
-                    ? tD
-                    : tM,
-            x,
-            y
-          );
+      const shades = [
+        mix(lt, [255, 232, 150], 0.18),
+        mix(md, lt, 0.56),
+        md,
+        mix(md, dk, 0.68),
+        mix(dk, [44, 71, 58], 0.24),
+      ].map(T);
+      const width = r * 1.63;
+      const height = r * 1.2;
+      const flip = seed % 2 ? 1 : -1;
+      for (let dx = -Math.ceil(width); dx <= width; dx++) {
+        const u = dx / width;
+        const x = cx + dx;
+        const top = 0.56 + 0.79 * Math.exp(-((u + flip * 0.14) ** 2) * 4)
+          + 0.13 * Math.sin(13 * u + seed) + 0.08 * Math.cos(24 * u);
+        const bottom = 0.97 - 0.23 * u * u + 0.09 * Math.sin(12 * u + seed);
+        for (let dy = -Math.ceil(height * top); dy <= Math.ceil(height * bottom); dy++) {
+          const y = cy + dy;
+          const v = dy / height;
+          const clump = hash((x + seed) >> 2, (y + dx % 2) >> 2) - 0.5;
+          const fleck = hash(x, y + seed) - 0.5;
+          const edge = Math.max(v / bottom, -v / top, Math.abs(u) + 0.44 * (v - 0.26) ** 2);
+          if (edge > 0.95 + clump * 0.17 + fleck * 0.14) continue;
+          const tuft = hash((x + seed) >> 1, y >> 1) - 0.5;
+          const shade = 2.45 + v * 1.9 + u + clump + tuft * 1.5 + fleck * 1.3;
+          R(shades[Math.max(0, Math.min(4, Math.floor(shade)))], x, y);
         }
+      }
     };
     // xl and xr are the trunk's own left and right columns: every limb starts inside the trunk, so none can float beside it
     const bareTree = (xl, xr, top, r, col, seed) => {
@@ -823,27 +844,22 @@ export function mountScene() {
       const tk = T('#7a5a48'),
         tkD = T('#5f4638'),
         tkL = T('#9a745d');
+      const lean = LEAF ? (k === 1 ? -1 : 1) * Math.round(r * 0.4) : 0;
       for (let i = 0; i <= h; i++) {
-        const y = yTop + i,
-          low = i > h * 0.55,
-          foot = i >= h - 1;
-        R(low ? tkL : tk, x - 1, y);
-        R(low ? tk : tkD, x, y);
-        if (low) R(tkD, x + 1, y);
-        if (foot) {
-          R(tk, x - 2, y);
-          R(tkD, x + 2, y);
-        }
+        const y = yTop + i;
+        const offset = Math.round(lean * smooth((h - i) / (h - r * 0.65)));
+        const trunkX = x + offset;
+        const w = i >= h - 1 ? 6 : i > h * 0.45 ? 4 : 2;
+        R(tkD, trunkX - w / 2, y, w, 1);
+        R(tk, trunkX - w / 2, y, w - 1, 1);
+        if (i > h * 0.6) R(tkL, trunkX - w / 2, y);
       }
       if (LEAF) {
         const tones = LEAF[k % LEAF.length],
           [dk, , lt] = tones;
-        crown(x, yTop, r, tones, x);
-        const cb = Math.round(yTop + 1.25 * r);
-        R(tkD, x - 2, cb);
-        R(tkD, x - 3, cb - 1);
-        R(tkD, x + 1, cb);
-        R(tkD, x + 2, cb - 1); // the trunk forks just under the leaves
+        for (let j = 0; j < r * 0.8; j++)
+          R(tkD, x + Math.round(lean * 0.65) - Math.sign(lean) * j, yTop + r - j, 2, 2);
+        crown(x + lean, yTop, r, tones, x);
         if (season === 'autumn')
           for (let i = 0; i < 12; i++)
             R(T(i % 2 ? lt : dk), x - r + hash(i + x, 5) * r * 2, by + hash(i + x, 6) * 5);
@@ -862,10 +878,36 @@ export function mountScene() {
         autumn: ['#f4d168', '#e3b043'],
       }[season];
     if (bx < W - 10) {
-      R(T('#f1f2f6'), bx, bBase - 27, 2, 28);
-      for (let i = 3; i < 26; i += 4) R(T('#3a3d52'), bx + (i % 8 ? 0 : 1), bBase - i, 1, 1);
+      const barkLight = T('#f1eee1'), barkShade = T('#bbb8b1'), scar = T('#564f51');
+      R(barkShade, bx, bBase - 27, 2, 28);
+      R(barkLight, bx, bBase - 27, 1, 28);
+      for (let i = 3; i < 26; i += 4) R(scar, bx + (i % 8 > 4 ? 1 : 0), bBase - i);
       if (leaf && !snowy) {
-        crown(bx, bBase - 27, 7, [mix(hex(leaf[1]), [50, 80, 55], 0.28), leaf[1], leaf[0]], 3);
+        const tiers = [
+          [-5, 15, 3], [6, 17, 3], [-5, 19, 3], [5, 22, 4], [-6, 24, 3],
+          [0, 27, 3], [-4, 29, 4], [4, 30, 4], [0, 33, 5], [1, 36, 3],
+        ];
+        const highlights = T(leaf[0]), mid = T(leaf[1]);
+        const shade = mix(mid, T(season === 'autumn' ? '#9c4933' : '#3a6749'), 0.62);
+        R(barkLight, bx, bBase - 35, 1, 9);
+        for (const [offset, height] of tiers) {
+          for (let i = 0; i < Math.abs(offset); i++) {
+            const x = bx + i * Math.sign(offset);
+            const y = bBase - height + Math.round((Math.abs(offset) - i) * 0.75);
+            R(barkShade, x, y, 1, 2);
+            R(barkLight, x, y);
+          }
+        }
+        for (const [offset, height, radius] of tiers) {
+          for (let dx = -radius; dx <= radius; dx++) {
+            const x = bx + offset + dx;
+            const y = bBase - height;
+            const span = Math.round((radius - Math.abs(dx)) * 0.55 + hash(x, height));
+            R(shade, x, y, 1, 1 + Math.round(hash(x, height + 1)));
+            R(mid, x, y - span, 1, span);
+            if (hash(x, height + 2) > 0.25) R(highlights, x, y - span, 1, dx < 0 ? 2 : 1);
+          }
+        }
         if (season === 'autumn')
           for (let i = 0; i < 14; i++)
             R(T(leaf[i % 2]), bx - 12 + hash(i, 5) * 26, bBase + 1 + hash(i, 6) * 5);
@@ -1036,6 +1078,9 @@ export function mountScene() {
       sc,
       m,
       season,
+      light,
+      sunX,
+      sunY,
       wx,
       d,
       tw,
@@ -1425,7 +1470,7 @@ export function mountScene() {
       statKey = '';
     }
     const sc = now(),
-      key = [W, H, Math.round(sc.t * 20), sc.month, sc.wx, sc.temp <= 1].join();
+      key = [W, H, Math.round(sc.t * 20), sc.month, sc.wx, sc.temp].join();
     if (key !== statKey) {
       statKey = key;
       buildStatic();
@@ -1433,6 +1478,9 @@ export function mountScene() {
     const {
       m,
       season,
+      light,
+      sunX,
+      sunY,
       wx,
       d,
       tw,
@@ -1507,29 +1555,29 @@ export function mountScene() {
     const [rise, set] = SUN[m],
       p = (sc.t - rise) / (set - rise),
       q = ((sc.t - set + 24) % 24) / (24 - (set - rise));
-    const arc = (u) => [
+    const moonArc = (u) => [
       Math.round(W * (wide0 ? 0.47 + 0.47 * u : 0.14 + 0.72 * u)),
       Math.round(yW * (0.93 - 0.74 * Math.sin(Math.PI * u))),
     ];
     const bodyA = Math.max(0, Math.min(1, 1.25 - wx.cover * 1.25));
     let body = null;
     if (p > -0.08 && p < 1.08 && bodyA > 0.05) {
-      const [mx, my] = arc(p),
-        col = mix([255, 232, 150], [250, 170, 120], tw);
+      const mx = Math.round(sunX), my = Math.round(sunY),
+        col = mix(light.sun, [250, 170, 120], tw);
       body = [mx, col];
       for (let dy = -13; dy <= 13; dy++)
         for (let dx = -13; dx <= 13; dx++) {
           const r = Math.hypot(dx, dy);
           if (r <= 7) {
-            g.globalAlpha = bodyA;
+            g.globalAlpha = bodyA * light.strength;
             R(css(col), mx + dx, my + dy);
           } else if (r < 13 && bay(mx + dx, my + dy) > (r - 7) / 6 + 0.25) {
-            g.globalAlpha = bodyA * 0.35;
+            g.globalAlpha = bodyA * 0.35 * light.strength ** 2;
             R(css(col), mx + dx, my + dy);
           }
         }
     } else if (q > 0 && q < 1 && d < 0.6 && bodyA > 0.05) {
-      const [mx, my] = arc(q);
+      const [mx, my] = moonArc(q);
       body = [mx, [238, 212, 159]];
       g.globalAlpha = bodyA * (1 - d / 0.6);
       for (let dy = -7; dy <= 7; dy++)
@@ -1541,7 +1589,7 @@ export function mountScene() {
 
     // clouds. Fair weather: heaped cumulus in three tones, lit on top, shaded underneath (pink at dusk).
     // Overcast: scalloped banks of cloud across the top of the sky and nothing loose below them.
-    const cHi = mix(mix([134, 140, 166], [255, 255, 255], d), HZ, 0.08 + gloom * 0.45),
+    const cHi = mix(mix([134, 140, 166], T('#ffffff'), d), HZ, 0.08 + gloom * 0.45),
       cMid = mix(cHi, T('#a2b9dc'), 0.33),
       cLo = mix(mix(cHi, T('#93a9cf'), 0.54), SKY_G[2], tw * 0.5 * (1 - gloom));
     if (wx.cover > 0.8) {
@@ -1613,12 +1661,6 @@ export function mountScene() {
           const shade = Math.min(hgt - hi, Math.round(hgt * 0.21 + 1.5 * Math.sin(u * 0.19)));
           if (shade > 0) R(css(cLo), x, bot - shade, 1, shade);
         }
-        // Thin, detached wisps trail the flat base.
-        g.globalAlpha *= 0.55;
-        for (let k = 0; k < 4; k++) {
-          const start = xa - 9 + hash(i * 4 + k, 48) * wC;
-          R(css(cMid), start, base + 1 + k, 4 + Math.round(hash(i * 4 + k, 49) * 16));
-        }
       }
     }
     g.globalAlpha = 1;
@@ -1645,7 +1687,7 @@ export function mountScene() {
             len = 2 + ((y >> 1) % 3),
             x = Math.round(body[0] + Math.sin(y * 1.7 + frame * 0.03) * wv * 0.5 - len / 2);
           if (!open(x, y) || !open(x + len, y)) continue;
-          g.globalAlpha = 0.65 * bodyA;
+          g.globalAlpha = 0.65 * bodyA * (d > 0.5 ? light.strength : 1);
           R(css(body[1]), x, y, len, 1);
         }
       if (starA > 0.3)
@@ -1920,7 +1962,11 @@ export function mountScene() {
     draw();
     setDial(sc.t);
   }
-  const TYPICAL = { 0: -3, 3: 9, 6: 21, 9: 10 };
+  // A mild winter preview keeps the lake open until colder weather is selected.
+  function previewTemperature(month, wx) {
+    if (wx === 'snow') return -3;
+    return { winter: 2, spring: 9, summer: 21, autumn: 10 }[SEASON[month]];
+  }
   const manual = () => {
     now();
     scene.live = false;
@@ -2075,7 +2121,7 @@ export function mountScene() {
     if (!b) return;
     manual();
     scene.month = +b.dataset.month;
-    scene.temp = TYPICAL[scene.month];
+    scene.temp = previewTemperature(scene.month, scene.wx);
     refresh();
   });
   $('pvWx').addEventListener('click', (e) => {
@@ -2083,10 +2129,7 @@ export function mountScene() {
     if (!b) return;
     manual();
     scene.wx = b.dataset.wx;
-    if (scene.wx === 'snow') scene.temp = Math.min(scene.temp, 1);
-    else if (scene.temp <= 1 && SEASON[scene.month] !== 'winter')
-      scene.temp = TYPICAL[scene.month] ?? 9;
-    if (scene.wx === 'rain' && scene.temp <= 1) scene.temp = 3;
+    scene.temp = previewTemperature(scene.month, scene.wx);
     refresh();
   });
 
