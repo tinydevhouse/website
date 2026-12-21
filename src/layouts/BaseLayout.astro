@@ -141,7 +141,7 @@ const weathers = [
         aria-label="Time, season and weather"
         aria-expanded="false"></button>
     </nav>
-    <p class="tdh-plate bubble hud" id="bubble">{SITE_DESCRIPTION}</p>
+    <p class="tdh-plate bubble hud" id="bubble">{SITE_DESCRIPTION.split(/(?<=\.) /).map((sentence, i) => <>{i > 0 && <br />}{sentence}</>)}</p>
     <div class="tdh-plate ctl hud" id="preview" hidden>
       <p class="tdh-meta">Time</p>
       <div class="clock-row">
@@ -189,7 +189,7 @@ const weathers = [
           {
             sections.map((item) => (
               <a
-                class="tdh-tab"
+                class="tdh-tab" data-section={item.href}
                 href={sectionHref(item.href)}
                 aria-current={isCurrent(item.href) ? 'page' : undefined}
               >

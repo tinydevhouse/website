@@ -342,6 +342,7 @@ export function mountScene() {
     cv = document.getElementById('cv'),
     g = cv.getContext('2d');
   const skyC = document.createElement('canvas'),
+    shoreC = document.createElement('canvas'),
     terC = document.createElement('canvas'),
     fogRibbon = document.createElement('canvas');
   const fogLayer = document.createElement('canvas');
@@ -444,9 +445,9 @@ export function mountScene() {
     // land and water
     const GROUND = {
       snow: ['#e9eef8', '#cbd6ec', '#ffffff'],
-      spring: ['#9fd08a', '#84bb72', '#bde3a6'],
-      summer: ['#86c574', '#6cad5f', '#a6d890'],
-      autumn: ['#b2c36d', '#97ac58', '#ccd885'],
+      spring: ['#a2c687', '#8fb578', '#bde3a6'],
+      summer: ['#87b575', '#709f68', '#a6d890'],
+      autumn: ['#b6b674', '#a2a263', '#ccd885'],
       winter: ['#a2b089', '#8c9c76', '#b6c29c'],
     }[snowy ? 'snow' : season].map(T);
     const farC = mix(T('#6f86b3'), HZ, 0.5),
@@ -478,7 +479,9 @@ export function mountScene() {
     const waterB = bands.map((c) => (frozen ? mix(T('#e2e9f6'), c, 0.3) : mix(c, deep, 0.34)));
     terC.width = W;
     terC.height = H;
-    const c2 = terC.getContext('2d'),
+    shoreC.width = W;
+    shoreC.height = H;
+    const c2 = shoreC.getContext('2d'),
       ter = c2.createImageData(W, H),
       td = ter.data;
     for (let y = 0; y < H; y++)
@@ -489,7 +492,7 @@ export function mountScene() {
           c =
             y === fr[x] || (y === fr[x] + 1 && hash(x, 3) < 0.45)
               ? GROUND[2]
-              : bay(x, y) < 0.04 + 0.42 * Math.pow(k, 1.5) || hash(x >> 1, y) < 0.04
+              : hash((x + (y % 3)) >> 2, y) < 0.04 + 0.24 * k * k
                 ? GROUND[1]
                 : GROUND[0];
         } else if (y >= yW) {
@@ -497,8 +500,18 @@ export function mountScene() {
             fb = Math.min(NB - 1e-4, NB - k * NB * 0.75),
             b = fb | 0;
           c = waterB[fb - b > bay(x, y) ? b + 1 : b];
-          if (y - yW < 7 && bay(x + y, y) < (1 - (y - yW) / 7) * 0.85)
-            c = frozen ? mix(c, forC, 0.25) : mix(forDk, c, 0.3); // the forest's reflection
+          // Reflect the painted treeline in broken horizontal strokes.
+          const depth = y - yW;
+          if (!frozen && depth < 16) {
+            const ripple = hash(x >> 3, y);
+            const sx = Math.max(0, Math.min(W - 1, x + Math.round((ripple - 0.5) * depth)));
+            const sy = yW - 1 - depth;
+            const source = (sy * W + sx) * 4;
+            if (sy >= fTop[sx] && td[source + 3]) {
+              const strength = (1 - depth / 16) * (0.28 + ripple * 0.45);
+              c = mix(c, td.subarray(source, source + 3), strength);
+            }
+          }
           if (frozen && hash(x >> 2, y) < 0.012) c = T('#b9c6e2');
         } else if (y >= fTop[x]) {
           const ti = Math.floor(x / 5);
@@ -531,7 +544,7 @@ export function mountScene() {
         td[o + 2] = c[2];
         td[o + 3] = 255;
       }
-    c2.putImageData(ter, 0, 0);
+    terC.getContext('2d').putImageData(ter, 0, 0);
     const R = (col, x, y, w = 1, h = 1) => {
       c2.fillStyle = typeof col === 'string' ? col : css(col);
       c2.fillRect(Math.round(x), Math.round(y), w, h);
@@ -628,43 +641,92 @@ export function mountScene() {
         R(T('#8a7448'), x, fr[x] - h, 1, 2);
       }
 
-    // trees
-    const spruce = (x, h) => {
-      if (x < 8 || x > W - 9) return;
-      const by = fr[x] + 1,
-        lite = T('#6aa583'),
-        mid = T('#4c8a6c'),
-        drk = T('#2f6150'),
-        snowS = T('#c9d6ee');
-      R(T('#6b4f43'), x - 1, by - 3, 2, 4);
-      const tiers = Math.max(3, Math.round(h / 6)),
-        th = h / tiers;
-      for (let t = 0; t < tiers; t++) {
-        const y0 = by - 3 - h + Math.round(t * th),
-          rows = Math.round(th) + 1,
-          maxHw = 2 + Math.round(((t + 1) * h * 0.32) / tiers);
-        for (let i = 0; i < rows; i++) {
-          const hw = Math.max(
-              t ? 1 : 0,
-              Math.round(maxHw * (0.35 + (0.65 * (i + 1)) / rows)) +
-                (hash(x + t, i) < 0.3 ? 1 : 0) -
-                (t === 0 && i === 0 ? 1 : 0)
-            ),
-            y = y0 + i,
-            last = i === rows - 1;
-          for (let dx = -hw; dx <= hw; dx++) {
-            let c = last ? drk : dx < -hw * 0.25 ? lite : dx > hw * 0.45 ? drk : mid;
-            if (snowy && !last && (t === 0 || i < 2 || (i === 2 && hash(x + dx, y) < 0.35)))
-              c = dx > hw * 0.35 ? snowS : snowC; // a white cap on the top tier, and snow along the top of every tier below it
-            R(c, x + dx, y + (last && Math.abs(dx) === hw ? 1 : 0));
-          }
-        }
-      }
-      R(snowy ? snowC : lite, x, by - 4 - h);
+    // Spruce rows are centered on the trunk. Keep the small silhouettes legible at 1:1.
+    const tallSpruce = [
+      'd',
+      'dgD',
+      'dgL',
+      'dggLD',
+      'ddgLLD',
+      'dDgD',
+      'dgDgLD',
+      'dggDgLL',
+      'ddgDDggDD',
+      'dBgD',
+      'dgBgLD',
+      'dggBggLD',
+      'dgggBDgLLD',
+      'ddgDDBDDggdd',
+      'dgBBD',
+      'dggBgLD',
+      'dgggBggLLD',
+      'dggggBDggLLD',
+      'ddggDDbDDgggdd',
+      'dggDBD',
+      'dgggBbggD',
+      'dggggBbgLLD',
+      'dggggDBbggLLD',
+      'dggggDDbDgggLLD',
+      'ddggDD.B.DDgggddd',
+      'dggDBgD',
+      'dggggBgLLD',
+      'dggggDBggLLD',
+      'dgggggDggggLLD',
+      'dgggggDDgLDgggLLD',
+      'ddggggDDggLDDggggdd',
+      'dggDD.gggD.DDggd',
+      'dd..DggD..dd',
+      'DgD',
+    ];
+    const smallSpruce = [
+      'd',
+      'dgL',
+      'dggLD',
+      'ddgDgdd',
+      'dBg',
+      'dggBgLD',
+      'dgggBggLD',
+      'ddgDDbDggd',
+      'dgBgD',
+      'dggBggL',
+      'dgggBbggLD',
+      'dgggDBDggLLD',
+      'ddgDD.B.DDggd',
+      'dggBgD',
+      'dgggBggLD',
+      'dgggDBggLLD',
+      'dggggDggggLLD',
+      'ddggDDgLDgggdd',
+      'dd.DggD.dd',
+      'DgD',
+    ];
+    const spruceLight = T(season === 'spring' ? '#82b772' : '#67985e');
+    const needles = {
+      d: T('#527e59'),
+      D: T('#355c49'),
+      g: T('#487752'),
+      L: T('#345e49'),
+      B: T('#482e32'),
+      b: T('#ac6439'),
     };
-    spruce(hx - 16, 34);
-    spruce(hx - 31, 24);
-    spruce(Math.round(W * 0.965), 22);
+    const spruce = (x, rows, trunk) => {
+      const by = fr[x] + 1;
+      R(needles.B, x - 1, by - trunk, 3, trunk + 1);
+      R(needles.b, x, by - trunk, 1, trunk);
+      rows.forEach((row, i) => {
+        const left = x - Math.floor(row.length / 2);
+        for (let j = 0; j < row.length; j++) {
+          const pixel = row[j];
+          if (pixel === '.') continue;
+          const cap = snowy && (pixel === 'd' || pixel === 'L');
+          const sunlit = pixel === 'g' && j < row.length * 0.42;
+          R(cap ? snowC : sunlit ? spruceLight : needles[pixel], left + j, by - trunk - rows.length + i);
+        }
+      });
+    };
+    spruce(hx - 16, tallSpruce, 3);
+    spruce(hx - 31, smallSpruce, 3);
+    spruce(Math.round(W * 0.965), smallSpruce, 2);
     const LEAF = {
       spring: [
         ['#7fb860', '#9ccf74', '#bfe38f'],
@@ -1106,6 +1168,7 @@ export function mountScene() {
   };
   GUY_LEGS.b = GUY_LEGS.f;
   const GUY_HAT = ['...ccc...', '..ccccC..', '.cccccCC.', '.CcCcCcC.'];
+  let heartUntil = 0;
   const guy = {
     x: -1,
     y: 0,
@@ -1399,23 +1462,20 @@ export function mountScene() {
     // stars, and now and then a falling one
     const starA = Math.max(0, 1 - d / 0.5) * Math.pow(1 - wx.cover, 1.5);
     if (starA > 0.04) {
-      const n = Math.round((W * yW) / 170);
+      const n = Math.round((W * yW) / 360);
       for (let i = 0; i < n; i++) {
         const x = (hash(i, 1) * W) | 0,
-          y = (hash(i, 2) * yW * 0.9) | 0,
-          tw3 = (i * 7 + frame) % 31;
-        if (!tw3 || (x < W * 0.37 && hash(i, 8) < 0.7)) continue;
-        g.globalAlpha = starA * (0.45 + hash(i, 3) * 0.55) * (tw3 < 3 ? 0.5 : 1);
+          y = (hash(i, 2) * yW * 0.9) | 0;
+        if (x < W * 0.37 && hash(i, 8) < 0.7) continue;
+        const brightness = 0.16 + 0.5 * hash(i, 3) ** 3;
+        const shimmer = calm ? 1 : 1 + 0.07 * Math.sin(frame * (0.06 + hash(i, 4) * 0.08) + i);
+        g.globalAlpha = starA * brightness * shimmer * (1 - 0.65 * (y / yW) ** 2);
         R(i % 9 ? '#dfe5fb' : '#f9e2af', x, y);
-        if (hash(i, 4) > 0.96) {
-          R('#dfe5fb', x - 1, y, 3, 1);
-          R('#dfe5fb', x, y - 1, 1, 3);
-        }
       }
-      const f = frame % 520;
-      if (starA > 0.6 && f < 9)
+      const f = (frame + 520) % 1040;
+      if (!calm && starA > 0.6 && f < 9)
         for (let i = 0; i < 7; i++) {
-          g.globalAlpha = starA * (1 - i / 7);
+          g.globalAlpha = starA * 0.55 * Math.sin((f + 1) * Math.PI / 10) * (1 - i / 7);
           R('#ffffff', W * 0.55 + f * 5 - i * 2, yW * 0.12 + f * 2 - i * 0.8);
         }
     }
@@ -1482,8 +1542,8 @@ export function mountScene() {
     // clouds. Fair weather: heaped cumulus in three tones, lit on top, shaded underneath (pink at dusk).
     // Overcast: scalloped banks of cloud across the top of the sky and nothing loose below them.
     const cHi = mix(mix([134, 140, 166], [255, 255, 255], d), HZ, 0.08 + gloom * 0.45),
-      cMid = mix(cHi, HZ, 0.32),
-      cLo = mix(mix(cHi, HZ, 0.62), SKY_G[2], tw * 0.5 * (1 - gloom));
+      cMid = mix(cHi, T('#a2b9dc'), 0.33),
+      cLo = mix(mix(cHi, T('#93a9cf'), 0.54), SKY_G[2], tw * 0.5 * (1 - gloom));
     if (wx.cover > 0.8) {
       for (let i = 2; i >= 0; i--) {
         const col = mix(HZ, T('#8a90aa'), 0.8 - i * 0.22),
@@ -1495,19 +1555,19 @@ export function mountScene() {
           const u = x + drift,
             yb = Math.round(
               base +
-                Math.abs(Math.sin(u * 0.055 + i * 1.7)) * 4 +
+                Math.sin(u * 0.055 + i * 1.7) * 3 + Math.sin(u * 0.132 + i) * 1.6 +
                 Math.abs(Math.sin(u * 0.021 + i * 4)) * 6 +
                 Math.sin(u * 0.008 + i) * 4
             );
           R(body2, x, 0, 1, yb - 1);
           R(lip, x, yb - 1, 1, 2);
-          if ((x + yb) & 1) R(lip, x, yb + 1);
+          if (Math.sin(u * 0.09 + i) > 0.35) R(lip, x, yb + 2);
         }
       }
     } else {
       const nC = Math.round(1 + (wx.cover * W) / 24);
       for (let i = 0; i < nC; i++) {
-        const wC = 26 + hash(i, 41) * 46,
+        const wC = 36 + hash(i, 41) * 58,
           base = Math.round(yW * (0.14 + hash(i, 42) * 0.5)),
           n = 5 + ((hash(i, 45) * 4) | 0),
           rmax = (wC / n) * 1.15;
@@ -1531,7 +1591,7 @@ export function mountScene() {
         // one outline for the whole cloud, then shade it top to bottom so no single puff shows through
         const xa = Math.floor(lobes[0][0] - lobes[0][2]),
           xb = Math.ceil(lobes[n - 1][0] + lobes[n - 1][2]);
-        g.globalAlpha = 0.7 + d * 0.3;
+        g.globalAlpha = 0.42 + d * 0.55;
         for (let x = xa; x <= xb; x++) {
           let top = 1e9;
           for (const [cx, cy, r] of lobes) {
@@ -1539,17 +1599,25 @@ export function mountScene() {
             if (Math.abs(dx) <= r) top = Math.min(top, cy - Math.sqrt(r * r - dx * dx));
           }
           top = Math.round(top);
-          const bot = base - (x - xa < 2 || xb - x < 2 ? 1 : 0),
+          const bot = base - Math.round(1.2 * Math.sin((x - xa) * 0.13 + i) +
+            0.65 * Math.cos((x - xa) * 0.33)) - (x - xa < 2 || xb - x < 2 ? 1 : 0),
             hgt = bot - top;
           if (hgt < 1) continue;
-          const hi = Math.max(1, Math.round(hgt * 0.42));
+          // Offset the lit crest and the shadow shelf so they follow different contours.
+          const u = x - xa;
+          const hi = Math.min(hgt, Math.max(1, Math.round(
+            hgt * 0.48 + 1.7 * Math.sin(u * 0.29 + i) + Math.cos(u * 0.49)
+          )));
           R(css(cHi), x, top, 1, hi);
           if (hgt > hi) R(css(cMid), x, top + hi, 1, hgt - hi);
-          if (hgt > 4) {
-            R(css(cLo), x, bot - 2, 1, 2);
-            if ((x + bot) & 1) R(css(cLo), x, bot - 3);
-            if ((x + top) & 1 && hgt > 6) R(css(cMid), x, top + hi - 1);
-          }
+          const shade = Math.min(hgt - hi, Math.round(hgt * 0.21 + 1.5 * Math.sin(u * 0.19)));
+          if (shade > 0) R(css(cLo), x, bot - shade, 1, shade);
+        }
+        // Thin, detached wisps trail the flat base.
+        g.globalAlpha *= 0.55;
+        for (let k = 0; k < 4; k++) {
+          const start = xa - 9 + hash(i * 4 + k, 48) * wC;
+          R(css(cMid), start, base + 1 + k, 4 + Math.round(hash(i * 4 + k, 49) * 16));
         }
       }
     }
@@ -1560,14 +1628,14 @@ export function mountScene() {
     if (!frozen) {
       const hi = css(mix(HZ, [255, 255, 255], 0.3)),
         lake = Math.max(10, hx - 52),
-        nR = Math.round((lake * (H - yW)) / 210);
+        nR = Math.round((lake * (H - yW)) / 490);
       const open = (x, y) => x >= 0 && x < lake && y < fr[x] - 1;
       for (let i = 0; i < nR; i++) {
         const y = yW + 3 + Math.round(hash(i, 81) * (H - yW) * 0.5),
           len = 3 + ((hash(i, 82) * (2 + (y - yW) * 0.22)) | 0);
         const x = Math.round((hash(i, 83) * lake + frame * 0.02 * (0.4 + hash(i, 84))) % lake);
         if (!open(x, y) || !open(x + len, y)) continue;
-        g.globalAlpha = 0.1 + 0.28 * (0.5 + 0.5 * Math.sin(frame * 0.035 + hash(i, 85) * 6.28));
+        g.globalAlpha = (sc.wx === 'fog' ? 0.04 : 0.08 + d * 0.12) * (0.5 + 0.5 * Math.sin(frame * 0.035 + hash(i, 85) * 6.28));
         R(hi, x, y, len, 1);
       }
       if (body)
@@ -1581,16 +1649,80 @@ export function mountScene() {
           R(css(body[1]), x, y, len, 1);
         }
       if (starA > 0.3)
-        for (let i = 0; i < W / 5; i++) {
+        for (let i = 0; i < W / 22; i++) {
           const x = (hash(i, 96) * W) | 0,
             y = yW + 3 + ((hash(i, 97) * (H - yW) * 0.42) | 0);
           if (open(x, y)) {
-            g.globalAlpha = starA * 0.4 * (0.6 + 0.4 * Math.sin(frame * 0.03 + i));
+            g.globalAlpha = starA * 0.18 * (0.6 + 0.4 * Math.sin(frame * 0.03 + i));
             R('#dfe5fb', x, y);
           }
         }
       g.globalAlpha = 1;
     }
+    if (sc.wx === 'fog') {
+      const mist = mix(HZ, [229, 236, 250], 0.15 + d * 0.55);
+      const fogC = css(mist);
+      const [red, green, blue] = mist.map(Math.round);
+      const mistRgb = `${red},${green},${blue}`;
+      const top = Math.floor(yW * 0.4);
+      const opacityStep = 17;
+      if (fogLayer.width !== W || fogLayer.height !== H) {
+        fogLayer.width = W;
+        fogLayer.height = H;
+      }
+      fog.globalAlpha = 1;
+      fog.clearRect(0, 0, W, H);
+      // Fade the low mist into the open sky without a visible top edge.
+      const haze = fog.createLinearGradient(0, yW * 0.4, 0, yW);
+      haze.addColorStop(0, `rgba(${mistRgb},0)`);
+      haze.addColorStop(0.35, `rgba(${mistRgb},0.04)`);
+      haze.addColorStop(0.75, `rgba(${mistRgb},0.18)`);
+      haze.addColorStop(1, `rgba(${mistRgb},${(4 * opacityStep) / 255})`);
+      fog.fillStyle = haze;
+      fog.fillRect(0, top, W, H - top);
+
+      // Reuse a strip with soft edges for the drifting banks of fog.
+      if (fogRibbonColor !== fogC) {
+        fogRibbonColor = fogC;
+        fogRibbon.width = 1;
+        fogRibbon.height = 32;
+        const ribbon = fogRibbon.getContext('2d');
+        const fade = ribbon.createLinearGradient(0, 0, 0, fogRibbon.height);
+        fade.addColorStop(0, `rgba(${mistRgb},0)`);
+        fade.addColorStop(0.5, fogC);
+        fade.addColorStop(1, `rgba(${mistRgb},0)`);
+        ribbon.fillStyle = fade;
+        ribbon.fillRect(0, 0, fogRibbon.width, fogRibbon.height);
+      }
+      for (let b = 0; b < 4; b++) {
+        const yb = yW + (b - 0.8) * H * 0.038;
+        for (let x = 0; x < W; x += 2) {
+          const drift = x * 0.022 + b * 2.4 + frame * 0.012 * (b % 2 ? 1 : -1);
+          const y = Math.round(yb + H * 0.018 * Math.sin(drift));
+          const half = Math.max(1, Math.round(H * (0.03 + 0.012 * Math.cos(drift * 0.75))));
+          fog.globalAlpha = 0.18 + 0.22 * (0.5 + 0.5 * Math.sin(drift * 0.65 + b));
+          fog.drawImage(fogRibbon, x, y - half, 2, half * 2);
+        }
+      }
+
+      // Dither only the mist's opacity. Keep the pattern fixed to the scene as the banks drift.
+      const mistImage = fog.getImageData(0, top, W, H - top);
+      const pixels = mistImage.data;
+      for (let y = top, i = 0; y < H; y++) {
+        for (let x = 0; x < W; x++, i += 4) {
+          const fade = 1 - smooth((y - yW) / Math.max(1, fr[x] - yW));
+          const opacity = (pixels[i + 3] * fade) / opacityStep;
+          pixels[i] = red;
+          pixels[i + 1] = green;
+          pixels[i + 2] = blue;
+          pixels[i + 3] = Math.floor(opacity + 1 - bay(x, y)) * opacityStep;
+        }
+      }
+      fog.putImageData(mistImage, 0, top);
+      g.globalAlpha = 1;
+      g.drawImage(fogLayer, 0, 0);
+    }
+    g.drawImage(shoreC, 0, 0);
     // smoke whenever someone is up
     if (st.left || st.right || (sc.temp < 8 && !st.asleep)) {
       const sm = T('#eceef6');
@@ -1703,6 +1835,20 @@ export function mountScene() {
           R(C('#8a5a44'), cx + dr * 4 - 1, fy, 3, 1);
         }
       }
+      const remaining = heartUntil - performance.now();
+      if (remaining > 0) {
+        const y = fy - 27 - (calm ? 0 : Math.round(7 * (1 - remaining / 1200)));
+        g.globalAlpha = calm ? 1 : Math.min(1, remaining / 400);
+        const pink = '#f07892';
+        R(pink, cx - 2, y, 2, 1);
+        R(pink, cx + 1, y, 2, 1);
+        R(pink, cx - 3, y + 1, 7, 2);
+        R('#ffd2dc', cx - 2, y + 1);
+        R(pink, cx - 2, y + 3, 5, 1);
+        R(pink, cx - 1, y + 4, 3, 1);
+        R(pink, cx, y + 5);
+        g.globalAlpha = 1;
+      }
       guy.box = [cx - 5, fy - 19, 11, 21];
     }
 
@@ -1738,68 +1884,7 @@ export function mountScene() {
         );
       }
     }
-    if (sc.wx === 'fog') {
-      const mist = mix(HZ, [229, 236, 250], 0.15 + d * 0.55);
-      const fogC = css(mist);
-      const [red, green, blue] = mist.map(Math.round);
-      const mistRgb = `${red},${green},${blue}`;
-      const top = Math.floor(yW * 0.4);
-      const opacityStep = 17;
-      if (fogLayer.width !== W || fogLayer.height !== H) {
-        fogLayer.width = W;
-        fogLayer.height = H;
-      }
-      fog.globalAlpha = 1;
-      fog.clearRect(0, 0, W, H);
-      // Fade the low mist into the open sky without a visible top edge.
-      const haze = fog.createLinearGradient(0, yW * 0.4, 0, yW);
-      haze.addColorStop(0, `rgba(${mistRgb},0)`);
-      haze.addColorStop(0.35, `rgba(${mistRgb},0.04)`);
-      haze.addColorStop(0.75, `rgba(${mistRgb},0.18)`);
-      haze.addColorStop(1, `rgba(${mistRgb},${(4 * opacityStep) / 255})`);
-      fog.fillStyle = haze;
-      fog.fillRect(0, top, W, H - top);
 
-      // Reuse a strip with soft edges for the drifting banks of fog.
-      if (fogRibbonColor !== fogC) {
-        fogRibbonColor = fogC;
-        fogRibbon.width = 1;
-        fogRibbon.height = 32;
-        const ribbon = fogRibbon.getContext('2d');
-        const fade = ribbon.createLinearGradient(0, 0, 0, fogRibbon.height);
-        fade.addColorStop(0, `rgba(${mistRgb},0)`);
-        fade.addColorStop(0.5, fogC);
-        fade.addColorStop(1, `rgba(${mistRgb},0)`);
-        ribbon.fillStyle = fade;
-        ribbon.fillRect(0, 0, fogRibbon.width, fogRibbon.height);
-      }
-      for (let b = 0; b < 4; b++) {
-        const yb = yW + (b - 0.6) * H * 0.075;
-        for (let x = 0; x < W; x += 2) {
-          const drift = x * 0.022 + b * 2.4 + frame * 0.012 * (b % 2 ? 1 : -1);
-          const y = Math.round(yb + H * 0.018 * Math.sin(drift));
-          const half = Math.max(1, Math.round(H * (0.03 + 0.012 * Math.cos(drift * 0.75))));
-          fog.globalAlpha = 0.28 + 0.24 * (0.5 + 0.5 * Math.sin(drift * 0.65 + b));
-          fog.drawImage(fogRibbon, x, y - half, 2, half * 2);
-        }
-      }
-
-      // Dither only the mist's opacity. Keep the pattern fixed to the scene as the banks drift.
-      const mistImage = fog.getImageData(0, top, W, H - top);
-      const pixels = mistImage.data;
-      for (let y = top, i = 0; y < H; y++) {
-        for (let x = 0; x < W; x++, i += 4) {
-          const opacity = pixels[i + 3] / opacityStep;
-          pixels[i] = red;
-          pixels[i + 1] = green;
-          pixels[i + 2] = blue;
-          pixels[i + 3] = Math.floor(opacity + 1 - bay(x, y)) * opacityStep;
-        }
-      }
-      fog.putImageData(mistImage, 0, top);
-      g.globalAlpha = 1;
-      g.drawImage(fogLayer, 0, 0);
-    }
     g.globalAlpha = 1;
   }
 
@@ -2041,7 +2126,14 @@ export function mountScene() {
   setInterval(() => {
     if (!calm && !document.hidden && stat && stat.sc.wx === 'rain') draw(true);
   }, 40);
-  /* walking the little person, and opening About by clicking them */
+  // Reduced motion redraws only every 20 seconds, so clear the still heart explicitly.
+  function greet() {
+    heartUntil = performance.now() + 1200;
+    draw(true);
+    if (calm) setTimeout(() => draw(true), 1250);
+  }
+
+  /* walking and greeting the little person */
   let guyTimer = 0;
   addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
@@ -2087,8 +2179,15 @@ export function mountScene() {
     const point = scenePoint(e);
     const home = document.body.dataset.kind === 'home';
     if (guyHit(point)) {
-      const nav = home ? '.topnav' : '.tdh-tabs';
-      document.querySelector(`${nav} a[href="${box.dataset.about}"]`)?.click();
+      if (home) {
+        if (!goingHome) {
+          guyRest();
+          guy.face = 'f';
+        }
+        greet();
+      } else {
+        document.querySelector(`.tdh-tabs a[href="${box.dataset.about}"]`)?.click();
+      }
       return;
     }
     if (home && doorHit(point)) {
@@ -2118,7 +2217,7 @@ export function mountScene() {
         guyPick();
         guy.wait = 8;
       }
-      draw(true);
+      greet();
       return;
     }
     if (!home || !guy.out) return;

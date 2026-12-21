@@ -1,5 +1,6 @@
 ---
 title: 'Photo Gallery'
+summary: 'Desktop photo library'
 description: 'A local-first desktop photo library with on-device AI search, GPS maps, duplicate cleanup, and a markdown journal.'
 pubDate: 2026-06-02
 updatedDate: 2026-08-15

@@ -1,5 +1,5 @@
 ---
-import { Image } from 'astro:assets';
+import ProjectGallery from '../../components/ProjectGallery.astro';
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { SITE_DESCRIPTION } from '../../consts';
@@ -10,35 +10,61 @@ const projects = getNumberedProjects(await getCollection('projects'));
 ---
 
 <BaseLayout title="Projects" description={SITE_DESCRIPTION}>
-  <main id="main-content" class="tdh-content tdh-content--index">
+  <main id="main-content" class="tdh-content tdh-content--index studio-index">
     <h1 class="sr-only">Projects</h1>
-    <ul class="tdh-rows">
-      {
-        projects.map(({ project }) => (
-          <li>
+    <div class="studio-layout">
+      <nav class="project-picker" aria-label="Project previews">
+        <p class="tdh-meta studio-label">
+          All projects · {String(projects.length).padStart(2, '0')}
+        </p>
+        {
+          projects.map(({ project: { id, data } }, i) => (
             <a
-              class:list={['tdh-row', project.data.heroImage && 'tdh-row--media']}
-              href={withBase(`/projects/${project.id}/`)}
+              href={withBase(`/projects/${id}/`)}
+              aria-controls={`preview-${i}`}
+              aria-current={i === 0 ? 'true' : undefined}
             >
-              {project.data.heroImage && (
-                <span class="tdh-row__thumb pic shot">
-                  <Image
-                    src={project.data.heroImage}
-                    alt=""
-                    widths={[240, 480, 720]}
-                    sizes="(max-width: 620px) 100vw, 216px"
-                  />
-                </span>
-              )}
-              <span class="tdh-row__text">
-                <span class="tdh-row__title">{project.data.title}</span>
-                <span class="tdh-chip">{project.data.status.replace('-', ' ')}</span>
-                <span class="tdh-row__what">{project.data.description}</span>
-              </span>
+              <span class="tdh-heading">{data.title}</span>
+              {data.summary && <span class="summary">{data.summary}</span>}
             </a>
-          </li>
-        ))
-      }
-    </ul>
+          ))
+        }
+      </nav>
+      <div aria-live="polite">
+        {
+          projects.map(({ project: { id, data } }, i) => (
+            <section class="studio-preview" id={`preview-${i}`} hidden={i !== 0}>
+              <p class="tdh-meta studio-label">{data.status.replace('-', ' ')}</p>
+              <h2 class="tdh-title">{data.title}</h2>
+              <ProjectGallery
+                title={data.title}
+                heroImage={data.heroImage}
+                gallery={data.gallery}
+                preview
+              />
+              <p>{data.description}</p>
+              <a class="studio-link" data-gallery-link href={withBase(`/projects/${id}/`)}>
+                Read more →
+              </a>
+            </section>
+          ))
+        }
+      </div>
+    </div>
   </main>
 </BaseLayout>
+<script>
+  const choices = document.querySelectorAll<HTMLAnchorElement>('.project-picker a');
+  choices.forEach((choice) => {
+    choice.addEventListener('click', (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      choices.forEach((item) => {
+        const panel = document.getElementById(item.getAttribute('aria-controls')!);
+        if (panel) panel.hidden = item !== choice;
+        if (item === choice) item.setAttribute('aria-current', 'true');
+        else item.removeAttribute('aria-current');
+      });
+    });
+  });
+</script>

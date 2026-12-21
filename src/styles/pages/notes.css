@@ -13,26 +13,24 @@
 .devlog__post {
   min-width: 0;
   scroll-margin-block-start: var(--space-4);
-  background: var(--paper-sunk);
-  border: var(--line) solid var(--rule);
-  box-shadow: var(--line) var(--line) 0 var(--outline);
+  padding-bottom: var(--space-5);
+  border-bottom: 1px solid var(--rule);
 }
-
 .devlog__date {
+  margin: 0;
   display: flex;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-2) var(--space-5);
-  background: var(--paper);
+  gap: 0 12px;
+  flex-wrap: wrap;
+  align-items: center;
 }
-
+.devlog__date time {
+  color: var(--ink-soft);
+  font: 13px var(--font-mono);
+}
 .devlog__footer {
   display: flex;
-  align-items: flex-end;
-  gap: var(--space-2);
-  padding: 0 var(--space-2) var(--space-2) var(--space-5);
+  justify-content: flex-end;
 }
-
 .devlog__text {
   flex: 1;
   margin: 0;

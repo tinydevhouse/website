@@ -1,8 +1,7 @@
 .about-page {
-  /* small green label that names a part of the page */
   .section-label {
     margin: 0;
-    color: var(--link);
+    color: var(--accent-ink);
     font-family: var(--font-mono);
     font-size: 13px;
     font-weight: 500;
@@ -13,7 +12,7 @@
 
   .about-hero {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 264px;
+    grid-template-columns: 28% minmax(0, 1fr);
     gap: var(--space-12);
     align-items: start;
   }
@@ -64,41 +63,17 @@
     opacity: 1;
   }
 
-  .profile-summary {
-    padding-top: var(--space-4);
-    border-top: var(--line) solid var(--rule);
+  .profile-role,
+  .profile-interests {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 15px;
+    line-height: 23px;
   }
 
   .profile-role {
-    margin: var(--space-1) 0 0;
-    color: var(--ink-soft);
-    font-size: 15px;
-    line-height: 24px;
-  }
-
-  .profile-meta {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    margin: 0;
-    font-size: 13px;
-    line-height: 21px;
-  }
-
-  .profile-meta > div {
-    display: grid;
-    grid-template-columns: 72px minmax(0, 1fr);
-    gap: var(--space-3);
-  }
-
-  .profile-meta dt {
+    margin-top: var(--space-2);
     color: var(--ink);
-    font-weight: 600;
-  }
-
-  .profile-meta dd {
-    margin: 0;
-    color: var(--ink-soft);
   }
 
   .profile-links {
@@ -110,7 +85,8 @@
   .profile-links a {
     color: var(--ink);
     font-weight: 600;
-    text-decoration-thickness: 2px;
+    font-size: 14px;
+    text-decoration-thickness: 1px;
     text-underline-offset: var(--line);
   }
 
@@ -121,10 +97,13 @@
   /* a label on the left, what it names on the right */
   .about-section {
     display: grid;
-    grid-template-columns: 132px minmax(0, 1fr);
-    gap: var(--space-8);
-    padding-top: var(--space-12);
-    border-top: var(--line) dotted var(--rule);
+    grid-template-columns: 28% minmax(0, 1fr);
+    gap: var(--space-12);
+  }
+
+  .about-intro + .about-section {
+    display: block;
+    margin-top: var(--space-8);
   }
 
   /* the first heading lines up with its label */

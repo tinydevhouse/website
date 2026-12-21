@@ -1,0 +1,123 @@
+---
+import { Image } from 'astro:assets';
+import type { CollectionEntry } from 'astro:content';
+
+type Props = Pick<CollectionEntry<'projects'>['data'], 'title' | 'heroImage' | 'gallery'> & {
+  preview?: boolean;
+};
+const { title, heroImage, gallery = [], preview = false } = Astro.props;
+
+// The gallery opens the page. The hero image leads it unless it is already listed.
+const shots =
+  heroImage && !gallery.some((shot) => shot.src.src === heroImage.src)
+    ? [{ src: heroImage, caption: title }, ...gallery]
+    : gallery;
+---
+
+{
+  shots.length > 0 && (
+    <figure class="viewer" data-gallery data-pagefind-ignore="all">
+      {/* The controls sit above the picture so they stay put while pictures of different heights change below. */}
+      <figcaption class="viewer-bar tdh-meta">
+        <span data-gallery-caption>{shots[0].caption}</span>
+        {shots.length > 1 && (
+          <span class="viewer-nav">
+            <button
+              type="button"
+              class="tdh-btn tdh-btn--quiet tdh-btn--icon"
+              data-gallery-step="-1"
+              aria-label="Previous screenshot"
+            >
+              ←
+            </button>
+            <span data-gallery-count>1 / {shots.length}</span>
+            <button
+              type="button"
+              class="tdh-btn tdh-btn--quiet tdh-btn--icon"
+              data-gallery-step="1"
+              aria-label="Next screenshot"
+            >
+              →
+            </button>
+          </span>
+        )}
+      </figcaption>
+      {/* Each screenshot fills the width and takes the height it needs, as it would in the text. */}
+      <div class="pic">
+        {shots.map((shot, i) => (
+          <Image
+            src={shot.src}
+            alt={shot.caption}
+            hidden={i !== 0}
+            data-gallery-image
+            data-lightbox-src={shot.src.src}
+            loading={!preview && i === 0 ? 'eager' : 'lazy'}
+            widths={[480, 720, 1080, 1440]}
+            sizes={preview ? '(max-width: 760px) 90vw, 520px' : '(max-width: 760px) 100vw, 648px'}
+          />
+        ))}
+      </div>
+    </figure>
+  )
+}
+
+<script>
+  import { onReady } from '../scripts/mount';
+
+  // The gallery: the arrows, the left and right keys and a swipe step through the screenshots.
+  onReady(() => {
+    const galleries = document.querySelectorAll<HTMLElement>('[data-gallery]');
+
+    galleries.forEach((gallery) => {
+      const images = gallery.querySelectorAll<HTMLImageElement>('[data-gallery-image]');
+      const caption = gallery.querySelector('[data-gallery-caption]');
+      const count = gallery.querySelector('[data-gallery-count]');
+      if (images.length < 2) return;
+
+      const link = gallery.parentElement?.querySelector<HTMLAnchorElement>('[data-gallery-link]');
+      let index = 0;
+      const step = (by: number) => {
+        index = (index + by + images.length) % images.length;
+        images.forEach((image, i) => {
+          image.hidden = i !== index;
+        });
+        if (caption) caption.textContent = images[index].alt;
+        if (count) count.textContent = `${index + 1} / ${images.length}`;
+        if (link) link.search = index === 0 ? '' : `?screenshot=${index + 1}`;
+      };
+
+      if (!link) {
+        const shot = Number(new URLSearchParams(location.search).get('screenshot'));
+        if (Number.isInteger(shot) && shot > 1 && shot <= images.length) step(shot - 1);
+      }
+
+      gallery.querySelectorAll('[data-gallery-step]').forEach((button) => {
+        if (!(button instanceof HTMLButtonElement)) return;
+        button.addEventListener('click', () => step(Number(button.dataset.galleryStep)));
+      });
+
+      // a sideways swipe on the picture
+      let startX: number | null = null;
+      gallery.addEventListener(
+        'touchstart',
+        (event) => {
+          startX = event.touches[0].clientX;
+        },
+        { passive: true }
+      );
+      gallery.addEventListener('touchend', (event) => {
+        if (startX === null) return;
+        const moved = event.changedTouches[0].clientX - startX;
+        startX = null;
+        if (Math.abs(moved) > 40) step(moved < 0 ? 1 : -1);
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        if (gallery.closest('[hidden]') || document.querySelector('dialog[open]')) return;
+        if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName ?? '')) return;
+        step(event.key === 'ArrowRight' ? 1 : -1);
+      });
+    });
+  });
+</script>

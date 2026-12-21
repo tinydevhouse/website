@@ -1,5 +1,6 @@
 ---
 title: 'Home Time'
+summary: 'Commute planner for Hemnet listings'
 description: 'A cross-platform browser extension that overlays Hemnet listings with public transport access, commute times to the destinations that matter to us, and how the monthly costs would differ.'
 pubDate: 2026-08-15
 stack: ['TypeScript', 'React', 'WXT', 'Browser extension']

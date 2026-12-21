@@ -26,17 +26,8 @@ const external = (href: string) => /^https?:/.test(href);
 ---
 
 <BaseLayout title="About" description={leadParagraphs[0]}>
-  <main id="main-content" class="tdh-content tdh-content--index about-page">
-    <!-- The studio on the left, the person behind it on the right. -->
+  <main id="main-content" class="tdh-content tdh-content--index about-page studio-index">
     <section class="about-hero" aria-labelledby="about-title">
-      <div class="about-intro">
-        <h1 id="about-title" class="tdh-title">
-          {headlineFirst}<br />
-          {headlineSecond}
-        </h1>
-        {leadParagraphs.map((paragraph) => <p class="tdh-lede">{paragraph}</p>)}
-      </div>
-
       <aside class="profile" aria-label="Profile">
         <!-- the photo is redrawn as a two-colour dither by src/scripts/dither-portrait.ts -->
         <figure class="profile-media" data-dither-portrait data-dither-cell="1">
@@ -53,48 +44,45 @@ const external = (href: string) => /^https?:/.test(href);
 
         <div class="profile-summary">
           <h2 class="tdh-heading">{about.name}</h2>
+          <p class="section-label">{about.location}</p>
           <p class="profile-role">{about.role}</p>
         </div>
 
-        <dl class="profile-meta">
-          <div>
-            <dt>Location</dt>
-            <dd>{about.location}</dd>
-          </div>
-          <div>
-            <dt>Interests</dt>
-            <dd>{about.interests}</dd>
-          </div>
-          {
-            links.length > 0 && (
-              <div>
-                <dt>Links</dt>
-                <dd class="profile-links">
-                  {links.map((link) => (
-                    <a
-                      href={link.href}
-                      target={external(link.href) ? '_blank' : undefined}
-                      rel={external(link.href) ? 'noopener' : undefined}
-                    >
-                      {link.label}
-                    </a>
-                  ))}
-                </dd>
-              </div>
-            )
-          }
-        </dl>
+        <p class="profile-interests">{about.interests}</p>
+        {
+          links.length > 0 && (
+            <nav class="profile-links" aria-label="Profile links">
+              {links.map((link) => (
+                <a
+                  href={link.href}
+                  target={external(link.href) ? '_blank' : undefined}
+                  rel={external(link.href) ? 'noopener' : undefined}
+                >
+                  {link.label}
+                </a>
+              ))}
+            </nav>
+          )
+        }
       </aside>
-    </section>
+      <div>
+        <div class="about-intro">
+          <p class="section-label">About the studio</p>
+          <h1 id="about-title" class="tdh-title">
+            {headlineFirst}{' '}
+            {headlineSecond}
+          </h1>
+          {leadParagraphs.map((paragraph) => <p class="tdh-lede">{paragraph}</p>)}
+        </div>
 
-    <section class="about-section" aria-labelledby="about-statement">
-      <p class="section-label">{about.statementLabel}</p>
-      <div class="prose">
-        <h2 id="about-statement">{about.statementTitle}</h2>
-        {statementParagraphs.map((paragraph) => <p>{paragraph}</p>)}
+        <section class="about-section" aria-labelledby="about-statement">
+          <div class="prose">
+            <h2 id="about-statement">{about.statementTitle}</h2>
+            {statementParagraphs.map((paragraph) => <p>{paragraph}</p>)}
+          </div>
+        </section>
       </div>
     </section>
-
     {
       about.principles.length > 0 && (
         <section class="about-section" aria-labelledby="about-principles">

@@ -1,4 +1,5 @@
 ---
+import { Image } from 'astro:assets';
 import { getCollection, render } from 'astro:content';
 import readingTimeLib from 'reading-time';
 import FormattedDate from '../../components/FormattedDate.astro';
@@ -8,9 +9,10 @@ import { getUiText } from '../../ui';
 import { withBase } from '../../utils/paths';
 
 const tr = getUiText();
-const [localPosts, devlogArticles] = await Promise.all([
+const [localPosts, devlogArticles, projects] = await Promise.all([
   getCollection('blog', (post) => !post.data.draft),
   getCollection('devlogArticles'),
+  getCollection('projects'),
 ]);
 const posts = await Promise.all(
   [...localPosts, ...devlogArticles].map(async (post) => {
@@ -18,6 +20,7 @@ const posts = await Promise.all(
     const excerpt = remarkPluginFrontmatter.blogExcerpt;
     return {
       id: post.id,
+      local: post.collection === 'blog' ? post.data : undefined,
       body: post.body,
       title: post.data.title,
       pubDate: post.collection === 'blog' ? post.data.pubDate : new Date(post.data.createdAt),
@@ -30,22 +33,40 @@ const minutes = (body = '') => Math.max(1, Math.round(readingTimeLib(body).minut
 ---
 
 <BaseLayout title={tr.blogTitle} description={SITE_DESCRIPTION}>
-  <main id="main-content" class="tdh-content tdh-content--index blog-index">
+  <main id="main-content" class="tdh-content tdh-content--index studio-index">
     <h1 class="sr-only">{tr.blogTitle}</h1>
-    <ul class="tdh-rows">
-      {
-        posts.map((post) => (
-          <li>
-            <a class="tdh-row" href={withBase(`/blog/${post.id}/`)}>
-              <p class="tdh-meta">
-                <FormattedDate date={post.pubDate} /> · {tr.readingTime(minutes(post.body))}
-              </p>
-              <span class="tdh-row__title">{post.title}</span>
-              {post.excerpt && <span class="tdh-row__what">{post.excerpt}</span>}
+    {
+      posts.map((post, i) => (
+        <article class="studio-layout blog-entry">
+          <div>
+            <p class="tdh-meta studio-label">
+              <FormattedDate date={post.pubDate} />
+            </p>
+            {post.local?.category && <p class="tdh-heading">{post.local.category}</p>}
+            <span class="summary">{tr.readingTime(minutes(post.body))}</span>
+            {projects
+              .filter((project) => post.local?.projects.includes(project.id))
+              .map((project) => (
+                <p>
+                  <a class="studio-link" href={withBase(`/projects/${project.id}/`)}>
+                    {project.data.title} →
+                  </a>
+                </p>
+              ))}
+          </div>
+          <div class="studio-preview">
+            {i === 0 && <p class="tdh-meta studio-label">Latest blog post</p>}
+            <a class="post-title" href={withBase(`/blog/${post.id}/`)}>
+              <h2 class="tdh-title">{post.title}</h2>
+              {post.local?.heroImage && <Image src={post.local.heroImage} alt="" width={1000} />}
             </a>
-          </li>
-        ))
-      }
-    </ul>
+            <p>{post.local?.description || post.excerpt}</p>
+            <a class="studio-link" href={withBase(`/blog/${post.id}/`)}>
+              Read the blog post →
+            </a>
+          </div>
+        </article>
+      ))
+    }
   </main>
 </BaseLayout>

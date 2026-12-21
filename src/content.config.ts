@@ -35,6 +35,7 @@ const projects = defineCollection({
       pubDate: z.coerce.date(),
       updatedDate: z.coerce.date().optional(),
       heroImage: z.optional(image()),
+      summary: z.string().optional(),
       // Screenshots for the gallery at the top of the project page, in order.
       // The caption names what the picture shows and doubles as its alt text.
       gallery: z.array(z.object({ src: image(), caption: z.string() })).default([]),

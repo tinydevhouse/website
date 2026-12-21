@@ -1,5 +1,6 @@
 ---
 title: 'Lingon'
+summary: 'EPUB reader for language learners'
 description: 'An EPUB reader that allows you to read the books you want to read in the languages you want to learn, at the level that you need.'
 pubDate: 2026-08-16
 updatedDate: 2026-08-19
