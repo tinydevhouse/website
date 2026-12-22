@@ -348,6 +348,7 @@ export function mountScene() {
     cv = document.getElementById('cv'),
     g = cv.getContext('2d');
   const skyC = document.createElement('canvas'),
+    stratus = document.createElement('canvas'),
     shoreC = document.createElement('canvas'),
     terC = document.createElement('canvas'),
     fogRibbon = document.createElement('canvas');
@@ -438,6 +439,27 @@ export function mountScene() {
         sd[o + 3] = 255;
       }
     sg.putImageData(sky, 0, 0);
+
+    // Paint a seamless cloud strip once, then drift it across the sky.
+    if (sc.wx === 'overcast') {
+      stratus.width = 288;
+      stratus.height = Math.ceil(yW * 0.65);
+      const clouds = stratus.getContext('2d');
+      clouds.fillStyle = css(mix(HZ, T('#828ca9'), 0.8));
+      for (let x = 0; x < stratus.width; x++) {
+        const u = (2 * Math.PI * x) / stratus.width;
+        for (let y = 0; y < stratus.height; y++) {
+          const v = y + 6 * Math.sin(u + y * 0.035) +
+            3 * Math.cos(3 * u - y * 0.09) + Math.sin(6 * u + y * 0.23);
+          const density = 1 - v / (yW * 0.55) +
+            0.125 * Math.sin(v * 0.36 + u) + 0.065 * Math.cos(2 * u - v * 0.49);
+          const level = Math.round(12 * density + ((x + y) % 2) * 0.55);
+          if (level <= 0) continue;
+          clouds.globalAlpha = Math.min(1, level / 13);
+          clouds.fillRect(x, y, 1, 1);
+        }
+      }
+    }
 
     // land and water
     const GROUND = {
@@ -622,16 +644,20 @@ export function mountScene() {
     shadow(hx + 60, 14, 30, true);
 
     // rocks, reeds and a small jetty on the shore
-    const rock = (x, r) => {
-      if (x < r || x > W - r) return;
-      const y = fr[x] + 1;
-      disc(T('#9aa1bb'), x, y, r, true);
-      disc(T('#b9bfd4'), x - 1, y - 1, r - 2, true);
-      if (snowy) disc(snowC, x, y - r + 2, Math.max(1, r - 2), true);
+    const granite = { l: T('#c1c6ce'), m: T('#999fb0'), d: T('#797f94') };
+    const rock = (at, rows) => {
+      const x = Math.round(W * at), y = fr[x] + 1, r = rows[0].length >> 1;
+      R(T('#737c69'), x - r, y, 2 * r + 1);
+      rows.forEach((row, j) => {
+        for (let i = 0; i < row.length; i++)
+          if (row[i] !== '.') R(granite[row[i]], x - r + i, y - rows.length + j);
+      });
+      if (snowy) R(snowC, x - r + 2, y - rows.length, 2 * r - 3);
+      else R(T('#89955e'), x - r, y - 1, 2);
     };
-    rock(Math.round(W * 0.31), 5);
-    rock(Math.round(W * 0.345), 3);
-    rock(Math.round(W * 0.93), 4);
+    rock(0.31, ['...llllm...', '..lmmmmmd..', '.lmmmmmddd.', 'mmmmmmddddd', 'ddmmmdddddd']);
+    rock(0.345, ['..llm..', '.lmmmd.', 'mmmdddd']);
+    rock(0.93, ['..llllm..', '.lmmmmmd.', 'mmmmmdddd', 'dmmmddddd']);
     const jx = Math.round(W * 0.17),
       jy = fr[jx],
       wood = T('#b3a392'),
@@ -640,18 +666,31 @@ export function mountScene() {
       const w = Math.round(8 - k * 0.3),
         x = jx + Math.round(k * 0.6);
       R(k % 3 === 2 ? woodD : wood, x, jy - k, w, 1);
+      R(T('#766257'), x + w - 1, jy - k);
+      if (k % 3 === 1) R(T('#cfbaa0'), x, jy - k, w - 2);
       if (snowy && k % 3 !== 2) R(snowC, x + 1, jy - k, w - 2, 1);
     }
-    R(woodD, jx + 8, jy - 16, 1, 3);
-    R(woodD, jx + 13, jy - 16, 1, 3);
-    if (!snowy)
-      for (let i = 0; i < W * 0.07; i++) {
-        const x = Math.round(W * (0.02 + hash(i, 21) * 0.27)),
-          h = 3 + ((hash(i, 22) * 5) | 0);
-        if (Math.abs(x - jx - 4) < 9) continue;
-        R(T('#b8a868'), x, fr[x] - h, 1, h);
-        R(T('#8a7448'), x, fr[x] - h, 1, 2);
+    for (const [dx, k] of [[0, 1], [7, 1], [8, 15], [13, 15]]) {
+      R(T('#746256'), jx + dx, jy - k - 2, 2, 4);
+      R(snowy ? snowC : T('#d0b998'), jx + dx, jy - k - 2, 2);
+      R(wood, jx + dx, jy - k - 1, 1, 2);
+    }
+    if (!snowy) {
+      // Keep gaps between clumps and leave the jetty clear on small screens.
+      let last = -4;
+      for (const pos of [10, 16, 39, 45, 49, 56, 84, 89, 102]) {
+        const x = Math.round(W * pos / 380);
+        if (x - last < 4 || (x >= jx - 3 && x <= jx + 16)) continue;
+        last = x;
+        const y = fr[x], h = 4 + Math.floor(hash(pos, 8) * 5);
+        R(T('#788355'), x, y - h, 1, h);
+        R(T('#939952'), x - 1, y - 3, 1, 3);
+        R(T('#b6ae67'), x - 2, y - 5, 1, 2);
+        R(T('#879452'), x + 1, y - 2, 1, 2);
+        R(T('#adb462'), x + 2, y - 4, 1, 2);
+        if (pos % 2) R(T('#92633d'), x, y - h - 1, 1, 3);
       }
+    }
 
     if (season !== 'winter') {
       const hull = T('#f4f5f8'),
@@ -941,9 +980,19 @@ export function mountScene() {
     }
     R(white, hx - 3, gy - 23, 52, 1); // fascia
     if (snowy) {
-      for (let i = 6; i < 12; i++) R(snowC, hx - 3 + i, gy - 24 - i, 52 - i * 2, 1);
-      for (let x = hx + 2; x < hx + 44; x++) R(snowC, x, gy - 29, 1, 1 + ((hash(x, 9) * 3) | 0));
-      R(snowC, hx + 32, gy - 43, 7, 1);
+      const snowShade = T('#b6c3db');
+      for (let i = 0; i < 46; i++) {
+        const edge = Math.min(i, 45 - i);
+        const drift = (i > 9 && i < 21) || (i > 26 && i < 35);
+        const top = Math.min(12, 3 + edge) + (drift ? 1 : 0);
+        const scallop = 3.6 + 1.05 * Math.sin(i * 0.22) +
+          0.55 * Math.cos(i * 0.51) + 0.38 * Math.sin(i * 0.84);
+        const bottom = Math.min(edge + 2, Math.round(scallop));
+        R(snowC, hx + i, gy - 24 - top, 1, top - bottom);
+        R(snowShade, hx + i, gy - 24 - bottom, 1, 2);
+      }
+      R(snowC, hx + 32, gy - 43, 7);
+      R(snowC, hx + 33, gy - 44, 4);
     }
     const lamp = dark || (gloom > 0.8 && d < 0.8);
     // warm light around whatever is lit
@@ -1110,17 +1159,17 @@ export function mountScene() {
   const GUY_TOP = {
     f: [
       '..hhhhh..',
-      '.hhihhhh.',
-      '.hhhihhH.',
+      '.hiihhhh.',
+      '.hihhhhH.',
       '.hhsssHH.',
       '.hsssssH.',
       '.hhsSsHH.',
-      '.hyytyyH.',
-      '.hyytyyH.',
-      '.yyytyyy.',
-      '.yYytyYy.',
+      '.hlwwwYH.',
+      '.hlytyYH.',
+      '.lyytyyY.',
+      '.lYytyYY.',
       '.sYytyYs.',
-      '..yytyy..',
+      '..YYtYY..',
     ],
     b: [
       '..hhhhh..',
@@ -1596,11 +1645,14 @@ export function mountScene() {
     g.globalAlpha = 1;
 
     // clouds. Fair weather: heaped cumulus in three tones, lit on top, shaded underneath (pink at dusk).
-    // Overcast: scalloped banks of cloud across the top of the sky and nothing loose below them.
+    // Rain and snow retain the heavier banks of cloud.
     const cHi = mix(mix([134, 140, 166], T('#ffffff'), d), HZ, 0.08 + gloom * 0.45),
       cMid = mix(cHi, T('#a2b9dc'), 0.33),
       cLo = mix(mix(cHi, T('#93a9cf'), 0.54), SKY_G[2], tw * 0.5 * (1 - gloom));
-    if (wx.cover > 0.8) {
+    if (sc.wx === 'overcast') {
+      const offset = Math.floor(frame * 0.02) % stratus.width;
+      for (let x = -offset; x < W; x += stratus.width) g.drawImage(stratus, x, 0);
+    } else if (wx.cover > 0.8) {
       for (let i = 2; i >= 0; i--) {
         const col = mix(HZ, T('#8a90aa'), 0.8 - i * 0.22),
           body2 = css(col),
