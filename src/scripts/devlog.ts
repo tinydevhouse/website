@@ -110,7 +110,7 @@ function renderShare(post: HTMLElement) {
     }
   });
 
-  actions.append(status, share);
+  actions.append(share, status);
   return actions;
 }
 
@@ -124,6 +124,6 @@ export function mountDevlog() {
     const carousel = post.querySelector<HTMLElement>('.devlog__carousel');
     const track = carousel?.querySelector<HTMLElement>('.devlog__carousel-track');
     if (header && carousel && track) mountCarousel(carousel, track, header);
-    post.querySelector('.devlog__footer')?.append(renderShare(post));
+    header?.append(renderShare(post));
   }
 }

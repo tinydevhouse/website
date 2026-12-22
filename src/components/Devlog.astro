@@ -18,9 +18,9 @@ const notes = (await getCollection('devlogNotes')).sort(
 
           return (
             <li class="devlog__post" id={`note-${note.id}`}>
-              <p class="devlog__date">
+              <div class="devlog__date">
                 <FormattedDate date={new Date(note.createdAt)} />
-              </p>
+              </div>
               {note.text && <p class="devlog__text">{note.text}</p>}
               {note.attachments.map((file, index) =>
                 file.kind !== 'image' || photos.length === 1 ? (
@@ -40,7 +40,6 @@ const notes = (await getCollection('devlogNotes')).sort(
                   </div>
                 ) : null
               )}
-              <div class="devlog__footer" />
             </li>
           );
         })}

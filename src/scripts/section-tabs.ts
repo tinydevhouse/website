@@ -1,3 +1,4 @@
+import { mountProjects } from './project-gallery';
 import { mountDevlog } from './devlog';
 import { mountDitherPortraits } from './dither-portrait';
 import { mountImageLightbox } from './image-lightbox';
@@ -20,6 +21,8 @@ export function mountSectionTabs() {
   const tabs = document.querySelector<HTMLElement>('.tdh-tabs');
   const close = tabs?.querySelector<HTMLAnchorElement>('a[aria-label="Close"]');
   if (!scroller || !tabs || !close) return;
+  let content = new AbortController();
+  mountProjects(content.signal);
   if (document.body.dataset.kind !== 'home' && !scroller.hasAttribute('data-section-index')) return;
 
   const links = Array.from(
@@ -30,7 +33,6 @@ export function mountSectionTabs() {
   const pages = new Map<string, Document>();
   const scrollPositions = new Map<string, number>();
   let current = route(new URL(location.href));
-  let content = new AbortController();
   let navigation: AbortController | undefined;
   mountDitherPortraits(scroller, content.signal);
   mountSearchPage();
@@ -75,6 +77,7 @@ export function mountSectionTabs() {
         if (route(new URL(link.href)) === current) link.setAttribute('aria-current', 'page');
         else link.removeAttribute('aria-current');
       }
+      mountProjects(content.signal);
       mountImageLightbox();
       mountDitherPortraits(scroller, content.signal);
       mountSearchPage();

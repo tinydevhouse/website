@@ -53,18 +53,3 @@ const projects = getNumberedProjects(await getCollection('projects'));
     </div>
   </main>
 </BaseLayout>
-<script>
-  const choices = document.querySelectorAll<HTMLAnchorElement>('.project-picker a');
-  choices.forEach((choice) => {
-    choice.addEventListener('click', (event) => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      choices.forEach((item) => {
-        const panel = document.getElementById(item.getAttribute('aria-controls')!);
-        if (panel) panel.hidden = item !== choice;
-        if (item === choice) item.setAttribute('aria-current', 'true');
-        else item.removeAttribute('aria-current');
-      });
-    });
-  });
-</script>
