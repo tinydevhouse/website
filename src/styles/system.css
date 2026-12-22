@@ -40,6 +40,11 @@
   outline: 0;
 }
 
+/* base.css fades a hovered link. A button or tab is a solid object: it changes colour and never turns see-through. */
+.tdh a:is(.tdh-slot, .tdh-btn, .tdh-tab):hover {
+  opacity: 1;
+}
+
 /* type roles */
 .tdh-title,
 .tdh-heading {
@@ -49,14 +54,13 @@
   margin: 0;
 }
 .tdh-title {
-  font-size: 52px;
-  line-height: 54px;
-  letter-spacing: -0.01em;
+  font-size: var(--px-title);
+  line-height: 48px;
   text-wrap: balance;
 }
 .tdh-heading {
-  font-size: 26px;
-  line-height: 30px;
+  font-size: var(--px-heading);
+  line-height: 33px;
 }
 .tdh-label,
 .tdh-meta,
@@ -124,18 +128,12 @@
 
 /* RAISED: slot, a plate you can choose */
 .tdh-slot {
-  padding: var(--space-3) var(--space-6) var(--space-4);
+  --face: var(--plate);
+  --lip: var(--plate-lip);
+  --shadow-in: color-mix(in srgb, var(--plate) 55%, var(--outline));
+  --pad-y: var(--space-3);
+  padding-inline: var(--space-6);
   cursor: pointer;
-}
-.tdh-slot:hover,
-.tdh-slot[data-state='hover'] {
-  background: var(--slate-deep);
-}
-.tdh-slot:active,
-.tdh-slot[data-state='pressed'] {
-  transform: translate(var(--line), var(--line));
-  filter: none;
-  box-shadow: var(--edge);
 }
 .tdh-slots {
   display: flex;
@@ -147,7 +145,7 @@
 /* RAISED: the menu panel */
 .tdh-frame {
   --section-accent: var(--ink);
-  --accent-ink: var(--day-ink, var(--section-accent));
+  --accent-ink: var(--section-accent);
   background: var(--slate);
   padding: var(--space-2);
   box-shadow: var(--edge);
@@ -179,19 +177,18 @@
 
 /* Only the current section supplies a colour to the window. */
 .tdh-frame:has([data-section='/projects'][aria-current]) {
-  --section-accent: var(--ctp-teal);
+  --section-accent: var(--door);
 }
 .tdh-frame:has([data-section='/blog'][aria-current]) {
-  --section-accent: var(--ctp-mauve);
+  --section-accent: var(--twilight);
 }
 .tdh-frame:has([data-section='/notes'][aria-current]) {
-  --section-accent: var(--ctp-yellow);
+  --section-accent: var(--leaf);
 }
 .tdh-frame:has([data-section='/about'][aria-current]) {
-  --section-accent: var(--ctp-pink);
+  --section-accent: var(--brick);
 }
 :root[data-tone='day'] .tdh-frame {
-  --day-ink: color-mix(in srgb, var(--section-accent) 55%, #202339);
   --paper: #fcfaf6;
   --paper-sunk: color-mix(in srgb, var(--section-accent) 8%, var(--paper));
   --ink: #303449;
@@ -201,7 +198,6 @@
   --slate: #989fb4;
   --slate-deep: #dce0ea;
   --plate: #f2f1ef;
-  --link: #256d56;
 }
 .tdh-content.studio-index {
   max-width: 900px;
@@ -237,8 +233,8 @@
   margin-top: 4px;
 }
 .studio-layout .tdh-title {
-  font-size: 39px;
-  line-height: 45px;
+  font-size: var(--px-title);
+  line-height: 48px;
   margin: 8px 0 20px;
 }
 .studio-preview img {
@@ -278,13 +274,13 @@
     padding: 5px 10px;
   }
   .studio-layout .tdh-heading {
-    font-size: 26px;
-    line-height: 30px;
+    font-size: var(--px-heading);
+    line-height: 33px;
     margin: 4px 0;
   }
 }
 
-/* tabs: joined to the panel, no line under the current one */
+/* tabs: the current one carries the panel's outline up its sides and over its top, and is open underneath */
 .tdh-tabs {
   display: flex;
   align-items: flex-end;
@@ -308,13 +304,9 @@
 .tdh .tdh-tab {
   color: var(--ink-soft);
 }
-.tdh-tab:hover,
-.tdh-tab[data-state='hover'] {
-  background: var(--plate);
-}
-.tdh .tdh-tab:hover,
-.tdh .tdh-tab[data-state='hover'] {
+.tdh .tdh-tab:not([aria-current='page']):hover {
   color: var(--ink);
+  box-shadow: inset 0 var(--line) 0 color-mix(in srgb, var(--slate-deep) 65%, var(--outline));
 }
 .tdh .tdh-tab[aria-current='page'] {
   color: var(--accent-ink);
@@ -322,6 +314,10 @@
   font-weight: 700;
   padding-bottom: var(--space-3);
   margin-bottom: 0;
+  box-shadow:
+    0 calc(-1 * var(--line)) 0 var(--outline),
+    calc(-1 * var(--line)) 0 0 var(--outline),
+    var(--line) 0 0 var(--outline);
 }
 .tdh .tdh-tab:focus-visible {
   outline: var(--line) solid currentColor;
@@ -336,48 +332,35 @@
   align-items: center;
 }
 
-/* button: green is the one primary action; quiet is everything else */
+/* button: lamplight is the one primary action; quiet is everything else */
 .tdh-btn {
   align-self: flex-start;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   text-decoration: none;
-  padding: var(--space-3) var(--space-6) var(--space-4);
-  background: var(--green);
-  box-shadow:
-    var(--edge),
-    inset 0 calc(-1 * var(--line)) 0 var(--green-deep);
+  --face: var(--action);
+  --lip: var(--action-deep);
+  --shadow-in: var(--action-deep);
+  --pad-y: var(--space-3);
+  padding-inline: var(--space-6);
 }
 .tdh .tdh-btn {
-  color: var(--on-green);
-}
-.tdh-btn:hover,
-.tdh-btn[data-state='hover'] {
-  background: var(--green-deep);
-}
-.tdh-btn:active,
-.tdh-btn[data-state='pressed'] {
-  transform: translateY(var(--line));
-  box-shadow: var(--edge);
+  color: var(--on-action);
 }
 .tdh-btn--quiet {
-  background: var(--paper-sunk);
-  box-shadow:
-    var(--edge),
-    inset 0 calc(-1 * var(--line)) 0 var(--rule);
+  --face: var(--plate);
+  --lip: var(--plate-lip);
+  --shadow-in: color-mix(in srgb, var(--plate) 55%, var(--outline));
 }
 .tdh .tdh-btn--quiet {
   color: var(--ink);
 }
-.tdh-btn--quiet:hover,
-.tdh-btn--quiet[data-state='hover'] {
-  background: var(--plate);
-}
 .tdh-btn--icon {
   width: 30px;
   height: 30px;
-  padding: 0 0 var(--line);
+  --pad-y: 0px;
+  padding-inline: 0;
   font-size: 18px;
 }
 
@@ -476,8 +459,8 @@
 }
 .tdh-row__title {
   font-family: var(--font-px);
-  font-size: 26px;
-  line-height: 30px;
+  font-size: var(--px-heading);
+  line-height: 33px;
   font-synthesis: none;
   margin-right: var(--space-3);
 }
@@ -582,8 +565,8 @@
 .tdh-prose h2 {
   font-family: var(--font-px);
   font-weight: 400;
-  font-size: 26px;
-  line-height: 30px;
+  font-size: var(--px-heading);
+  line-height: 33px;
   font-synthesis: none;
   margin: var(--space-12) 0 var(--space-3);
 }
@@ -700,12 +683,11 @@ body[data-kind='page'] .hud {
   top: calc(18px + env(safe-area-inset-top, 0px));
   left: var(--gl);
   margin: 0;
-  font-family: var(--font-px);
+  font-family: var(--font-wordmark);
   font-weight: 400;
   font-synthesis: none;
-  font-size: 104px;
-  line-height: 90px;
-  letter-spacing: -0.02em;
+  font-size: var(--px-wordmark);
+  line-height: 93px;
   color: var(--ink);
   text-shadow: 3px 3px 0 var(--shade);
   pointer-events: none;
@@ -719,17 +701,11 @@ body[data-kind='page'] .hud {
 .tdh-slot.ico {
   display: flex;
   align-items: center;
-  padding: var(--space-2) var(--space-3) var(--space-3);
-}
-.tdh-slot.ico svg {
-  width: 18px;
-  height: 18px;
+  --pad-y: var(--space-2);
+  padding-inline: var(--space-3);
 }
 .ico svg {
   display: block;
-  width: 18px;
-  height: 18px;
-  fill: currentColor;
 }
 /* Keep the controls easy to tap even with smaller pixel glyphs. */
 .topnav .tdh-slot.ico,
@@ -738,6 +714,10 @@ body[data-kind='page'] .hud {
   min-height: 44px;
   justify-content: center;
 }
+.bubble:not([data-positioned]) {
+  visibility: hidden;
+}
+
 .bubble {
   position: fixed;
   max-width: min(320px, calc(100vw - 48px));
@@ -793,8 +773,8 @@ body[data-kind='page'] .hud {
 
 @media (min-width: 761px) and (max-width: 1020px) {
   .wordmark {
-    font-size: clamp(52px, calc(25vw - 138px), 104px);
-    line-height: 0.9;
+    font-size: var(--px-wordmark-small);
+    line-height: 62px;
   }
   .topnav .tdh-slot {
     padding-inline: 10px;
@@ -893,13 +873,11 @@ body[data-kind='page'] .hud {
 #mock {
   display: flex;
   align-items: center;
-  padding: var(--space-2) var(--space-3) var(--space-3);
+  --pad-y: var(--space-2);
+  padding-inline: var(--space-3);
 }
 #mock svg {
   display: block;
-  width: 18px;
-  height: 18px;
-  fill: currentColor;
 }
 .ctl {
   position: fixed;
@@ -936,91 +914,51 @@ body[data-kind='page'] .hud {
 .tdh .ampm {
   width: 69px;
   text-transform: uppercase;
-  padding: var(--line) 0;
+  --face: var(--slate-deep);
+  --lip: var(--outline);
+  --shadow-in: var(--outline);
+  --pad-y: var(--line);
+  padding-inline: 0;
   font: 500 15px/24px var(--font-mono);
   letter-spacing: 0.04em;
-  background: var(--slate-deep);
   color: var(--ink);
-  box-shadow: inset 0 -3px 0 var(--outline);
-}
-.tdh .ampm:hover {
-  background: var(--paper);
-}
-.tdh .ampm:active {
-  box-shadow: none;
-  transform: translateY(3px);
 }
 .ctl-row {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
-/* each choice sits on a slate tile from the Catppuccin greys, the same in every flavour, so white clouds and snow always show */
+/* each choice sits on a slate tile in the cottage roof's colour, the same in every flavour, so white clouds and snow always show */
 .ctl-row button {
-  width: 39px;
-  height: 39px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   display: grid;
   place-items: center;
-  background: #5b6078;
+  background: #5b5f7c;
 }
-.ctl-row button:hover {
-  background: #6e738d;
+.ctl-row button:not([aria-pressed='true']):hover {
+  padding-top: 4px;
+  box-shadow: inset 0 3px 0 #474a63;
 }
 .ctl-row button[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 3px #cad3f5;
+  box-shadow: inset 0 0 0 3px #f9d98a;
 }
 .ctl-row svg {
   display: block;
-  width: 27px;
-  height: 27px;
 }
 .ctl .tdh-btn {
   align-self: stretch;
   margin-top: var(--space-3);
 }
-.i-y {
-  fill: #f4d470;
-}
-.i-w,
-.i-s {
-  fill: #ffffff;
-}
-.i-u {
-  fill: #c3cdea;
-}
-.i-v {
-  fill: #98a6d0;
-}
-.i-b {
-  fill: #8aadf4;
-}
-.i-t {
-  fill: #b39a86;
-}
-.i-g {
-  fill: #7fc86c;
-}
-.i-h {
-  fill: #5aa84f;
-}
-.i-p {
-  fill: #f7b8e0;
-}
-.i-q {
-  fill: #fff0f8;
-}
-.i-a {
-  fill: #f0c24e;
-}
 
 @media (max-width: 760px) {
   .wordmark {
-    font-size: 64px;
-    line-height: 57px;
+    font-size: var(--px-wordmark-small);
+    line-height: 62px;
   }
   .topnav {
-    inset: auto 0 calc(48px + env(safe-area-inset-bottom, 0px));
+    inset: auto 0 calc(clamp(12px, 18vh - 106px, 48px) + env(safe-area-inset-bottom, 0px));
     justify-content: center;
     padding-left: var(--gl);
     padding-right: var(--gr);
@@ -1055,8 +993,8 @@ body[data-kind='page'] .hud {
     gap: var(--space-8);
   }
   .tdh-title {
-    font-size: 39px;
-    line-height: 42px;
+    font-size: var(--px-heading);
+    line-height: 33px;
   }
 }
 
@@ -1064,8 +1002,8 @@ body[data-kind='page'] .hud {
    Content written for the old layout, fitted to the system.
    ============================================================ */
 .skip-link {
-  background: var(--green);
-  color: var(--on-green);
+  background: var(--action);
+  color: var(--on-action);
 }
 .tdh-content > article:not(.blog-entry) {
   display: flex;
@@ -1104,8 +1042,8 @@ body[data-kind='page'] .hud {
 .prose h2 {
   font-family: var(--font-px);
   font-weight: 400;
-  font-size: 26px;
-  line-height: 30px;
+  font-size: var(--px-heading);
+  line-height: 33px;
   letter-spacing: 0;
   font-synthesis: none;
 }
@@ -1236,8 +1174,15 @@ body[data-kind='page'] .hud {
 /* the waitlist button is the one primary action on a project page */
 .prose .beta-signup-trigger,
 .prose .beta-signup-form button[type='submit'] {
-  background: var(--green);
-  color: var(--on-green);
+  --o: var(--outline);
+  --edge:
+    0 calc(-1 * var(--line)) 0 var(--o), 0 var(--line) 0 var(--o),
+    calc(-1 * var(--line)) 0 0 var(--o), var(--line) 0 0 var(--o);
+  --face: var(--action);
+  --lip: var(--action-deep);
+  --shadow-in: var(--action-deep);
+  --pad-y: var(--space-3);
+  color: var(--on-action);
   border: 0;
   border-radius: 0;
   font-family: var(--font-mono);
@@ -1245,16 +1190,49 @@ body[data-kind='page'] .hud {
   font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  box-shadow:
-    0 -3px 0 var(--outline),
-    0 3px 0 var(--outline),
-    -3px 0 0 var(--outline),
-    3px 0 0 var(--outline),
-    inset 0 -3px 0 var(--green-deep);
 }
-.prose .beta-signup-trigger:hover,
-.prose .beta-signup-form button[type='submit']:hover {
-  background: var(--green-deep);
+
+/* PRESSED: a raised piece sinks under the pointer. Its lower lip becomes a shade across the top, its face
+   darkens and its label drops one unit. The outline never moves, so the pointer cannot slip off the edge and
+   flicker. Each piece names its own --face, --lip, --shadow-in and --pad-y; a state only sets --press.
+   Touch screens have no hover, so there it shows while a finger is down or the piece's plate is open. */
+.tdh .tdh-slot,
+.tdh .tdh-btn,
+.tdh .ampm,
+.prose .beta-signup-trigger,
+.prose .beta-signup-form button[type='submit'] {
+  --press: 0;
+  --sink: calc(var(--press) * var(--line));
+  background: color-mix(
+    in srgb,
+    color-mix(in srgb, var(--face) 85%, var(--shadow-in)) calc(var(--press) * 100%),
+    var(--face)
+  );
+  padding-block: calc(var(--pad-y) + var(--sink)) calc(var(--pad-y) + var(--line) - var(--sink));
+  box-shadow:
+    var(--edge, 0 0 transparent),
+    inset 0 calc(2 * var(--sink) - var(--line)) 0
+      color-mix(in srgb, var(--shadow-in) calc(var(--press) * 100%), var(--lip));
+  transition: none;
+}
+.tdh .tdh-slot {
+  filter: drop-shadow(
+    calc(var(--line) - var(--sink)) calc(var(--line) - var(--sink)) 0 var(--shade)
+  );
+}
+.tdh .tdh-slot[aria-expanded='true'],
+.tdh :is(.tdh-slot, .tdh-btn, .ampm):active,
+.prose .beta-signup-trigger:active,
+.prose .beta-signup-form button[type='submit']:not(:disabled):active {
+  --press: 1;
+}
+
+@media (hover: hover) {
+  .tdh :is(.tdh-slot, .tdh-btn, .ampm):hover,
+  .prose .beta-signup-trigger:hover,
+  .prose .beta-signup-form button[type='submit']:not(:disabled):hover {
+    --press: 1;
+  }
 }
 
 /* a row with a picture: the whole screenshot on the left, the words beside it */
@@ -1281,11 +1259,4 @@ body[data-kind='page'] .hud {
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-4);
   }
-}
-
-/* by day the label on green is light on a mid green, so it gets a little more weight */
-:root[data-tone='day'] .tdh-btn:not(.tdh-btn--quiet),
-:root[data-tone='day'] .prose .beta-signup-trigger,
-:root[data-tone='day'] .prose .beta-signup-form button[type='submit'] {
-  font-weight: 600;
 }

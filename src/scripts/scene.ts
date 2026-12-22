@@ -1,5 +1,6 @@
 /* eslint-disable */
 // @ts-nocheck
+import { MOON_ICON, SCENE_ICONS, SUN_ICON } from '../utils/pixel-icons';
 /**
  * The living scene: the pixel-art picture behind every page, and the small control that lets a visitor
  * wind its clock and change its season and weather.
@@ -7,7 +8,7 @@
  * Ported as-is from the design prototype, so it is dense and untyped. It is self-contained: it reads a few
  * elements by id (scene, cv, bubble, mock, preview, dial, pvAP, pvSeason, pvWx, pvLive) and sets `data-tone`
  * on <html>, which is what switches the Catppuccin flavour. Nothing on screen states a time or a place, and
- * the weather is made up from the date rather than fetched.
+ * live weather falls back to a date-based simulation when offline.
  */
 export function mountScene() {
   if (
@@ -17,146 +18,8 @@ export function mountScene() {
     return;
   document.getElementById('scene').dataset.ready = 'true';
 
-  /* pixel icons, drawn cell by cell on 9 by 9 grids: 27px (3px cells) on the scene, 18px (2px cells) inside the panel */
-  const pxIcon = (rows, cls) =>
-    `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${rows.map((r, y) => [...r].map((ch, x) => (ch === '.' ? '' : `<rect${cls ? ` class="${cls[ch]}"` : ''} x="${x}" y="${y}" width="1.02" height="1.02"/>`)).join('')).join('')}</svg>`;
-  /* icons for the scene control, 7 by 7 cells. A season is the same tree in four states; weather is sky things. */
-  const SUN_I = pxIcon([
-    '....x....',
-    '.x.....x.',
-    '...xxx...',
-    '..xxxxx..',
-    'x.xxxxx.x',
-    '..xxxxx..',
-    '...xxx...',
-    '.x.....x.',
-    '....x....',
-  ]); // a solid disc with eight detached rays
-  const MOON_I = pxIcon([
-    '.........',
-    '...xxx...',
-    '..xxx....',
-    '.xxx.....',
-    '.xxx.....',
-    '.xxx....x',
-    '.xxxx..xx',
-    '..xxxxxx.',
-    '...xxxx..',
-  ]); // a fat crescent
-  const IC = Object.fromEntries([...'ywbstgpuvhqa'].map((k) => [k, 'i-' + k]));
-  // 9 by 9 cells each, in fixed colours on a slate tile, so they look the same in every flavour.
-  // A cloud is puffy: a small shoulder, a big bump, rounded lower corners and a shaded underside. White for fair weather, grey for heavy.
-  const cloud = (a, b) =>
-    ['....aaa..', '..aaaaaa.', '.aaaaaaaa', 'aaaaaaaaa', '.bbbbbbb.'].map((r) =>
-      r.replace(/a/g, a).replace(/b/g, b)
-    );
-  const tree = (c, extra) =>
-    pxIcon(
-      [
-        '..ccccc..',
-        '.ccccccc.',
-        'ccccccccc',
-        'ccccccccc',
-        '.ccccccc.',
-        '..ccccc..',
-        '....t....',
-        '....t....',
-        '...ttt...',
-      ].map((r, y) => {
-        r = r.replace(/c/g, c);
-        (extra[y] || []).forEach(([x, ch]) => {
-          r = r.slice(0, x) + ch + r.slice(x + 1);
-        });
-        return r;
-      }),
-      IC
-    );
-  const ICONS = {
-    winter: tree('s', {
-      3: [
-        [6, 'u'],
-        [7, 'u'],
-      ],
-      4: [
-        [5, 'u'],
-        [6, 'u'],
-        [7, 'u'],
-      ],
-      5: [
-        [4, 'u'],
-        [5, 'u'],
-        [6, 'u'],
-      ],
-    }), // snow, shaded underneath
-    spring: tree('p', { 1: [[5, 'q']], 3: [[2, 'q']], 4: [[6, 'q']] }), // blossom with pale petals
-    summer: tree('g', {
-      3: [
-        [7, 'h'],
-        [8, 'h'],
-      ],
-      4: [
-        [5, 'h'],
-        [6, 'h'],
-        [7, 'h'],
-      ],
-      5: [
-        [4, 'h'],
-        [5, 'h'],
-        [6, 'h'],
-      ],
-    }),
-    autumn: tree('a', {
-      6: [[7, 'a']],
-      8: [
-        [1, 'a'],
-        [7, 'a'],
-      ],
-    }), // leaves coming down
-    clear: pxIcon(
-      [
-        '....y....',
-        '.y.....y.',
-        '...yyy...',
-        '..yyyyy..',
-        'y.yyyyy.y',
-        '..yyyyy..',
-        '...yyy...',
-        '.y.....y.',
-        '....y....',
-      ],
-      IC
-    ),
-    partly: pxIcon(
-      [
-        '.....yyy.',
-        '....yyyyy',
-        '....yyyyy',
-        '......yyy',
-        '...www.y.',
-        '.wwwwww..',
-        'wwwwwwww.',
-        'wwwwwwww.',
-        '.uuuuuu..',
-      ],
-      IC
-    ), // a plain sun behind a white cloud, one cell apart
-    overcast: pxIcon(['.........', '.........', ...cloud('u', 'v'), '.........', '.........'], IC),
-    rain: pxIcon([...cloud('u', 'v'), '.........', '.b..b..b.', 'b..b..b..', '.........'], IC),
-    snow: pxIcon([...cloud('w', 'u'), '.........', '..s...s..', 's...s...s', '..s...s..'], IC),
-    fog: pxIcon(
-      [
-        ...cloud('w', 'u').slice(0, 4),
-        '.........',
-        'wwwwww.ww',
-        '.........',
-        'ww.wwwwww',
-        '.........',
-      ],
-      IC
-    ),
-  };
   document.querySelectorAll('[data-ico]').forEach((b) => {
-    b.innerHTML = ICONS[b.dataset.ico];
+    b.innerHTML = SCENE_ICONS[b.dataset.ico];
   });
 
   /* the scene control opens from the sun or moon slot, and closes on Escape or a click outside it */
@@ -174,8 +37,8 @@ export function mountScene() {
     if (e.key === 'Escape') openCtl(false);
   });
 
-  /* ===== what the scene knows: the house's time of day and month, and a made-up weather ===== */
-  // The weather comes from no real place: it is picked from the date, so it changes from day to day and repeats for nobody.
+  /* ===== the house clock, live conditions and seasonal fallback ===== */
+  // Stable fallback until the forecast arrives, or if it is unavailable.
   const TYPICAL_M = [-1, -1, 2, 7, 12, 16, 18, 17, 13, 8, 4, 0];
   function madeUp(day, month) {
     const h = hash(day * 31 + month, 77),
@@ -238,18 +101,6 @@ export function mountScene() {
     snow: { label: 'snow', cover: 0.95, gloom: 0.55 },
     fog: { label: 'fog', cover: 0.6, gloom: 0.7 },
   };
-  const codeToWx = (c) =>
-    c === 0
-      ? 'clear'
-      : c <= 2
-        ? 'partly'
-        : c === 3
-          ? 'overcast'
-          : c <= 48
-            ? 'fog'
-            : (c >= 71 && c <= 77) || c === 85 || c === 86
-              ? 'snow'
-              : 'rain';
   const SEASON = [
     'winter',
     'winter',
@@ -268,14 +119,40 @@ export function mountScene() {
   let auroraNight = false;
   let skatingDay = false;
   const clockFmt = new Intl.DateTimeFormat('en-GB', {
-    timeZone: 'Europe/Berlin',
+    timeZone: 'Europe/Stockholm',
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-    month: 'numeric',
-    day: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
     hour12: false,
   });
+  // Only the freezing point and chimney-smoke threshold affect the artwork.
+  const sceneTemps = { freezing: -1, zero: 0, cool: 5, mild: 12 };
+  let forecast = null;
+  let todaySun = null;
+  const sunHours = (month) => (scene.live && todaySun) || SUN[month];
+  let nextCheck = 0;
+  async function checkWeather() {
+    if (!scene.live || document.hidden || Date.now() < nextCheck) return;
+    nextCheck = Date.now() + 5 * 60_000;
+    try {
+      const response = await fetch('/.netlify/functions/weather', {
+        credentials: 'omit',
+        signal: AbortSignal.timeout(6500),
+      });
+      if (!response.ok) return;
+      const { wx, cold, days } = await response.json();
+      if (!Object.hasOwn(WX, wx) || !Object.hasOwn(sceneTemps, cold) || !Array.isArray(days)) return;
+      const expires = Date.now() + 3600_000;
+      forecast = { wx, temp: sceneTemps[cold], days, expires };
+      nextCheck = expires;
+    } catch {
+      // The scene stays usable offline. Retry on a subsequent clock tick.
+      return;
+    }
+    if (scene.live) refresh();
+  }
   function now() {
     if (scene.live) {
       const p = clockFmt.formatToParts(new Date()),
@@ -287,7 +164,10 @@ export function mountScene() {
       // One chance per evening, shared by every visit and stable across midnight.
       auroraNight = hash(localDay - (scene.t < 12 ? 1 : 0), 161) < 0.1;
       skatingDay = hash(localDay, 163) < 0.35;
-      const w = madeUp(day, scene.month);
+      const date = [get('year'), get('month'), get('day')].join('-');
+      const solar = forecast?.days.find((item) => item.date === date);
+      todaySun = solar ? [solar.rise, solar.set] : null;
+      const w = solar && Date.now() < forecast.expires ? forecast : madeUp(day, scene.month);
       scene.wx = w.wx;
       scene.temp = w.temp;
     }
@@ -301,7 +181,7 @@ export function mountScene() {
   };
   function daylight(t, m) {
     const tw = 1.2,
-      [r, s] = SUN[m];
+      [r, s] = sunHours(m);
     return Math.min(smooth((t - (r - tw)) / (tw * 2)), smooth((s + tw - t) / (tw * 2)));
   }
   function houseState(t, d) {
@@ -440,22 +320,23 @@ export function mountScene() {
       }
     sg.putImageData(sky, 0, 0);
 
-    // Paint a seamless cloud strip once, then drift it across the sky.
-    if (sc.wx === 'overcast') {
-      stratus.width = 288;
-      stratus.height = Math.ceil(yW * 0.65);
+    // Cache the soft cloud cover for rain, snow and overcast. Integer
+    // wave counts keep the strip seamless as it drifts across the sky.
+    if (wx.cover > 0.8) {
+      stratus.width = 1170;
+      stratus.height = Math.ceil(yW * 0.62);
       const clouds = stratus.getContext('2d');
-      clouds.fillStyle = css(mix(HZ, T('#828ca9'), 0.8));
+      clouds.fillStyle = css(mix(HZ, T('#8892af'), 0.73));
       for (let x = 0; x < stratus.width; x++) {
         const u = (2 * Math.PI * x) / stratus.width;
         for (let y = 0; y < stratus.height; y++) {
-          const v = y + 6 * Math.sin(u + y * 0.035) +
-            3 * Math.cos(3 * u - y * 0.09) + Math.sin(6 * u + y * 0.23);
+          const v = y + 5 * Math.sin(5 * u + y * 0.035) +
+            2 * Math.cos(13 * u - y * 0.09) + Math.sin(25 * u + y * 0.23);
           const density = 1 - v / (yW * 0.55) +
-            0.125 * Math.sin(v * 0.36 + u) + 0.065 * Math.cos(2 * u - v * 0.49);
-          const level = Math.round(12 * density + ((x + y) % 2) * 0.55);
+            0.075 * Math.sin(v * 0.36 + 4 * u) + 0.04 * Math.cos(8 * u - v * 0.49);
+          const level = Math.round(12 * Math.min(1, density) + ((x + y) % 2) * 0.55);
           if (level <= 0) continue;
-          clouds.globalAlpha = Math.min(1, level / 13);
+          clouds.globalAlpha = level / 13;
           clouds.fillRect(x, y, 1, 1);
         }
       }
@@ -597,16 +478,17 @@ export function mountScene() {
     // the path from the door down to the edge of the picture
     const pathC = snowy ? T('#cfd8ec') : T('#dcd3ac'),
       pathD = snowy ? T('#b9c5e0') : T('#c6bb90');
+    const pathCenter = (k) => hx + 23 - 30 * k - Math.sin(k * 4.4) * 5;
     for (let y = gy + 1; y < H; y++) {
       const k = (y - gy) / (H - gy),
-        cx = hx + 23 - 30 * k - Math.sin(k * 4.4) * 5,
+        cx = pathCenter(k),
         w = 3 + k * 8;
       for (let x = Math.round(cx - w / 2); x < cx + w / 2; x++)
         if (x >= 0 && x < W && y > fr[x]) R(hash(x, y) < 0.18 ? pathD : pathC, x, y);
     }
 
     // when the sun is out, things throw a soft dithered shadow towards us, leaning away from the sun
-    const [rise, set] = SUN[m],
+    const [rise, set] = sunHours(m),
       hours = set - rise,
       sunP = (sc.t - rise) / hours,
       longDay = Math.max(0, Math.min(1, (hours - 7) / 11)),
@@ -662,19 +544,37 @@ export function mountScene() {
       jy = fr[jx],
       wood = T('#b3a392'),
       woodD = T('#85766a');
-    for (let k = 0; k < 15; k++) {
-      const w = Math.round(8 - k * 0.3),
-        x = jx + Math.round(k * 0.6);
-      R(k % 3 === 2 ? woodD : wood, x, jy - k, w, 1);
-      R(T('#766257'), x + w - 1, jy - k);
+    // Carry the first boards onto the grass. The exposed side beam and the
+    // submerged ends of the posts give the deck a visible point of contact.
+    const beam = T('#766257');
+    c2.globalAlpha = frozen ? 0.18 : 0.32;
+    for (let k = -2; k <= 13; k++) {
+      const x = jx + Math.round(k * 0.55);
+      R(T('#394359'), x, jy - k + 2, Math.round(10 - k * 0.3));
+    }
+    c2.globalAlpha = 1;
+    for (let k = 14; k >= -2; k--) {
+      const w = Math.round(8 - k * 0.25),
+        x = jx + Math.round(k * 0.55);
+      R(beam, x, jy - k + 1, w, 2);
+      R(k % 3 === 2 ? woodD : wood, x, jy - k, w);
       if (k % 3 === 1) R(T('#cfbaa0'), x, jy - k, w - 2);
-      if (snowy && k % 3 !== 2) R(snowC, x + 1, jy - k, w - 2, 1);
+      if (snowy && k % 3 !== 2) R(snowC, x + 1, jy - k, w - 2);
     }
-    for (const [dx, k] of [[0, 1], [7, 1], [8, 15], [13, 15]]) {
-      R(T('#746256'), jx + dx, jy - k - 2, 2, 4);
-      R(snowy ? snowC : T('#d0b998'), jx + dx, jy - k - 2, 2);
-      R(wood, jx + dx, jy - k - 1, 1, 2);
+    for (const [dx, k] of [[-1, 0], [6, 0], [7, 14], [12, 14]]) {
+      const x = jx + dx, y = jy - k;
+      R(beam, x, y - 3, 2, 7);
+      R(snowy ? snowC : T('#d0b998'), x, y - 3, 2);
+      R(wood, x, y - 2, 1, 3);
+      if (k && !frozen) {
+        c2.globalAlpha = 0.42;
+        R(T('#42475c'), x, y + 4, 2, 2);
+        R(T('#d2dfec'), x - 1, y + 4, 4);
+        c2.globalAlpha = 1;
+      }
     }
+    R(GROUND[1], jx - 2, jy + 4, 4);
+    R(GROUND[0], jx + 5, jy + 4, 4);
     if (!snowy) {
       // Keep gaps between clumps and leave the jetty clear on small screens.
       let last = -4;
@@ -844,36 +744,68 @@ export function mountScene() {
         }
       }
     };
-    // xl and xr are the trunk's own left and right columns: every limb starts inside the trunk, so none can float beside it
-    const bareTree = (xl, xr, top, r, col, seed) => {
-      const limb = (px, py, ang, len, depth, id) => {
-        let qx = px,
-          qy = py;
-        for (let i = 0; i <= Math.max(1, Math.round(len)); i++) {
-          qx = px + Math.cos(ang) * i;
-          qy = py - Math.sin(ang) * i;
-          R(col, qx, qy);
-          if (depth >= 2 && i <= len * 0.6) R(col, qx, qy + 1);
-          if (snowy && depth < 2 && i % 2 === 0) R(snowC, qx, qy - 1);
+    // Branch paths start at a fork. Heights are measured up from the roots.
+    const branchPainter = (x, by, bark, shade, facing = 1) => (points) => {
+      for (let j = 1; j < points.length; j++) {
+        const [ax, ay, width = 1] = points[j - 1];
+        const [bx, byTip] = points[j];
+        const steps = Math.max(Math.abs(bx - ax), Math.abs(byTip - ay));
+        for (let i = 0; i <= steps; i++) {
+          const px = x + facing * Math.round(ax + (bx - ax) * i / steps);
+          const py = by - Math.round(ay + (byTip - ay) * i / steps);
+          R(bark, px, py);
+          if (width > 1 && i < steps) {
+            if (Math.abs(bx - ax) >= Math.abs(byTip - ay)) R(shade, px, py + 1);
+            else R(shade, px + 1, py);
+          }
+          if (snowy && Math.abs(bx - ax) > Math.abs(byTip - ay) && i < steps)
+            R(snowC, px, py - 1);
         }
-        if (depth <= 0) return;
-        const spread = 0.4 + hash(id, seed) * 0.3,
-          lean = (hash(id, seed + 3) - 0.5) * 0.3;
-        limb(qx, qy, Math.min(2.9, ang + spread + lean), len * 0.68, depth - 1, id * 2 + 1);
-        limb(
-          qx,
-          qy,
-          Math.max(0.25, ang - spread * (0.8 + hash(id, seed + 1) * 0.4) + lean),
-          len * 0.68,
-          depth - 1,
-          id * 2 + 2
-        );
-      };
-      limb(xl, top, Math.PI / 2 + 0.1, r * 0.55, 2, 1);
-      limb(xl, top + r * 0.35, Math.PI / 2 + 0.8, r * 0.6, 2, 2);
-      limb(xr, top + r * 0.35, Math.PI / 2 - 0.8, r * 0.6, 2, 3);
-      limb(xl, top + r * 0.9, Math.PI / 2 + 1.05, r * 0.42, 1, 4);
-      limb(xr, top + r * 0.9, Math.PI / 2 - 1.05, r * 0.42, 1, 5);
+      }
+    };
+    const winterTree = (x, by, h, k, bark, shade, light) => {
+      const facing = k === 1 ? -1 : 1;
+      const branch = branchPainter(x, by, bark, shade, facing);
+      // A low spreading bough, a higher fork on the other side and an
+      // off-centre leader. Keep clear gaps between the groups of twigs.
+      const fork = h - 11;
+      const limb = (...points) => branch(points.map(([dx, dy, w]) => [
+        k === 0 ? Math.round(dx * 0.73) : dx, fork + dy, w,
+      ]));
+      limb([1, 0, 2], [-3, 5, 2], [-7, 7], [-9, 10], [-9, 13]);
+      limb([-7, 7], [-11, 8], [-13, 10]);
+      limb([-3, 5], [-4, 9], [-6, 11]);
+      if (k === 0) {
+        limb([1, 2, 2], [4, 6, 2], [9, 9], [10, 13]);
+        limb([9, 9], [12, 10]);
+      } else {
+        limb([1, 2, 2], [4, 6, 2], [9, 8], [11, 11], [14, 12]);
+        limb([9, 8], [13, 8], [15, 9]);
+      }
+      limb([4, 6], [5, 11], [8, 14], [8, 16]);
+      limb([5, 11], [4, 14]);
+      limb([1, 1, 2], [0, 8, 2], [-2, 12, 2], [-1, 16], [-2, 21], [0, 24]);
+      limb([-2, 12], [-6, 15], [-7, 19]);
+      limb([-6, 15], [-10, 16]);
+      limb([-1, 16], [2, 19], [2, 22]);
+      if (k !== 0) limb([-2, 20], [-5, 22], [-5, 23]);
+      if (k === 1) limb([-7, 7], [-8, 12], [-11, 15]);
+      if (k === 2) {
+        limb([0, -3], [4, 0], [8, 1], [10, 3]);
+        limb([8, 1], [8, 3]);
+        limb([-9, 10], [-12, 12]);
+      }
+      for (let i = 0; i <= fork + 1; i++) {
+        const cx = x + (i >= fork - 3 ? facing : 0);
+        const width = i < 2 ? 4 : i < fork ? 3 : 2;
+        const left = cx - Math.floor((width - 1) / 2);
+        R(bark, left, by - i, width, 1);
+        R(shade, left + width - 1, by - i);
+        if (i > 1 && i < fork - 4) R(light, left, by - i);
+      }
+      R(bark, x - 3, by, 3, 1);
+      R(bark, x - 2, by - 1);
+      R(shade, x + 2, by, 2, 1);
     };
     const leafy = (x, h, r, k) => {
       if (x < r + 3 || x > W - r - 4) return;
@@ -883,7 +815,11 @@ export function mountScene() {
       const tk = T('#7a5a48'),
         tkD = T('#5f4638'),
         tkL = T('#9a745d');
-      const lean = LEAF ? (k === 1 ? -1 : 1) * Math.round(r * 0.4) : 0;
+      if (!LEAF) {
+        winterTree(x, by, h, k, tk, tkD, tkL);
+        return;
+      }
+      const lean = (k === 1 ? -1 : 1) * Math.round(r * 0.4);
       for (let i = 0; i <= h; i++) {
         const y = yTop + i;
         const offset = Math.round(lean * smooth((h - i) / (h - r * 0.65)));
@@ -893,18 +829,14 @@ export function mountScene() {
         R(tk, trunkX - w / 2, y, w - 1, 1);
         if (i > h * 0.6) R(tkL, trunkX - w / 2, y);
       }
-      if (LEAF) {
-        const tones = LEAF[k % LEAF.length],
-          [dk, , lt] = tones;
-        for (let j = 0; j < r * 0.8; j++)
-          R(tkD, x + Math.round(lean * 0.65) - Math.sign(lean) * j, yTop + r - j, 2, 2);
-        crown(x + lean, yTop, r, tones, x);
-        if (season === 'autumn')
-          for (let i = 0; i < 12; i++)
-            R(T(i % 2 ? lt : dk), x - r + hash(i + x, 5) * r * 2, by + hash(i + x, 6) * 5);
-      } else {
-        bareTree(x - 1, x, yTop, r, tk, x);
-      }
+      const tones = LEAF[k % LEAF.length],
+        [dk, , lt] = tones;
+      for (let j = 0; j < r * 0.8; j++)
+        R(tkD, x + Math.round(lean * 0.65) - Math.sign(lean) * j, yTop + r - j, 2, 2);
+      crown(x + lean, yTop, r, tones, x);
+      if (season === 'autumn')
+        for (let i = 0; i < 12; i++)
+          R(T(i % 2 ? lt : dk), x - r + hash(i + x, 5) * r * 2, by + hash(i + x, 6) * 5);
     };
     leafy(hx - 47, 19, 8, 0);
     leafy(hx + 90, 22, 9, 1);
@@ -918,10 +850,10 @@ export function mountScene() {
       }[season];
     if (bx < W - 10) {
       const barkLight = T('#f1eee1'), barkShade = T('#bbb8b1'), scar = T('#564f51');
-      R(barkShade, bx, bBase - 27, 2, 28);
-      R(barkLight, bx, bBase - 27, 1, 28);
-      for (let i = 3; i < 26; i += 4) R(scar, bx + (i % 8 > 4 ? 1 : 0), bBase - i);
       if (leaf && !snowy) {
+        R(barkShade, bx, bBase - 27, 2, 28);
+        R(barkLight, bx, bBase - 27, 1, 28);
+        for (let i = 3; i < 26; i += 4) R(scar, bx + (i % 8 > 4 ? 1 : 0), bBase - i);
         const tiers = [
           [-5, 15, 3], [6, 17, 3], [-5, 19, 3], [5, 22, 4], [-6, 24, 3],
           [0, 27, 3], [-4, 29, 4], [4, 30, 4], [0, 33, 5], [1, 36, 3],
@@ -951,7 +883,27 @@ export function mountScene() {
           for (let i = 0; i < 14; i++)
             R(T(leaf[i % 2]), bx - 12 + hash(i, 5) * 26, bBase + 1 + hash(i, 6) * 5);
       } else {
-        bareTree(bx, bx + 1, bBase - 27, 8, T('#4a4d63'), 7);
+        // Silver birch: pale leaning leader, fine ascending twigs and broken bark.
+        const trunk = branchPainter(bx, bBase, barkLight, barkShade);
+        const twig = branchPainter(bx, bBase, T('#645c61'), scar);
+        trunk([[0, 0, 2], [0, 10, 2], [-1, 15, 2], [1, 24, 2], [0, 30], [2, 34]]);
+        trunk([[-1, 15], [-4, 18], [-5, 21]]);
+        trunk([[1, 22], [4, 25]]);
+        twig([[-5, 21], [-8, 24], [-9, 28]]);
+        twig([[-8, 24], [-11, 25]]);
+        twig([[-5, 21], [-4, 25]]);
+        twig([[0, 18], [5, 20], [8, 24], [8, 26]]);
+        twig([[5, 20], [9, 21], [11, 23]]);
+        twig([[4, 25], [5, 29], [8, 32]]);
+        twig([[5, 29], [4, 32]]);
+        twig([[1, 24], [-3, 29], [-4, 34]]);
+        twig([[-3, 29], [-6, 30], [-7, 32]]);
+        twig([[2, 34], [2, 37], [4, 39]]);
+        twig([[2, 35], [-1, 38]]);
+        R(barkShade, bx - 1, bBase - 2, 1, 3);
+        R(scar, bx - 1, bBase, 4);
+        for (const [dx, height] of [[0, 3], [1, 6], [1, 7], [0, 10], [0, 14], [-1, 16], [1, 20], [1, 25]])
+          R(scar, bx + dx, bBase - height);
       }
     }
 
@@ -1073,13 +1025,54 @@ export function mountScene() {
         R(T(['#f5bde6', '#ffffff', '#f9e2af'][i % 3]), x, y);
       }
 
+    // Place the mailbox at the near end of the path, above the mobile navigation.
+    const mailbox = document.getElementById('mailbox');
+    const navTop = document.querySelector('.topnav').getBoundingClientRect().top;
+    const mailY = phone() && navTop ? Math.floor(navTop / S) - 5 : H - 14;
+    const mailX = Math.round(pathCenter((mailY - gy) / (H - gy))) - 14;
+    const hasRoom = mailY > gy + 12;
+    mailbox.hidden = !hasRoom;
+    if (hasRoom) {
+      mailbox.style.left = (mailX + 0.5) * S + 'px';
+      mailbox.style.top = (mailY + 1) * S + 'px';
+      const colors = {
+        p: T('#785448'), l: T('#b28260'), d: T('#813737'), r: red, h: T('#dc6860'),
+        s: T('#47495c'), t: slateL, w: white,
+      };
+      c2.globalAlpha = 0.24;
+      R(T('#37354a'), mailX - 4, mailY, 10, 1);
+      c2.globalAlpha = 1;
+      const rows = [
+        '..ttttttttt..',
+        '.tttttttttts.',
+        'sssssssssssss',
+        '.hhhhhhhhddd.',
+        '.hrrrrrrrddd.',
+        '.hrsssssrddd.',
+        '.hrrrrrrrddd.',
+        '.rrrwwwrrddd.',
+        '.rrrrrrrrddd.',
+        '.ddddddddddd.',
+      ];
+      R(colors.p, mailX - 1, mailY - 8, 3, 9);
+      R(colors.l, mailX - 1, mailY - 7, 1, 7);
+      rows.forEach((row, j) => {
+        for (let i = 0; i < row.length; i++)
+          if (row[i] !== '.') R(colors[row[i]], mailX - 6 + i, mailY - 18 + j);
+      });
+      if (snowy) {
+        R(snowC, mailX - 5, mailY - 18, 11);
+        R(snowC, mailX - 3, mailY - 19, 6);
+      }
+    }
+
     // close to us, tall grass along the bottom edge frames the picture
     const fgC = snowy ? T('#8d8270') : mix(GROUND[1], T('#1f4433'), 0.5),
       fgL = snowy ? T('#a79b86') : mix(GROUND[1], T('#1f4433'), 0.25),
       pathX = hx - 2;
     for (let i = 0; i < W / (snowy ? 16 : 7); i++) {
       const x0 = Math.round(hash(i, 91) * W);
-      if (Math.abs(x0 - pathX) < 12) continue;
+      if (Math.abs(x0 - pathX) < 12 || (hasRoom && Math.abs(x0 - mailX) < 6)) continue;
       const blades = 3 + ((hash(i, 92) * 4) | 0);
       for (let b = 0; b < blades; b++) {
         const h = 5 + ((hash(i * 7 + b, 93) * (snowy ? 7 : 11)) | 0),
@@ -1121,9 +1114,11 @@ export function mountScene() {
         bub.style.right = anchor + 'px';
         bub.style.setProperty('--tail', '30px');
       }
+      bub.dataset.positioned = '';
     }
 
     stat = {
+      mailbox: hasRoom ? { x: mailX, y: mailY } : null,
       sc,
       m,
       season,
@@ -1292,6 +1287,8 @@ export function mountScene() {
     y = Math.round(y);
     if (x < 5 || x > W - 6 || y > H - (phone() ? 46 : 27)) return false;
     if (x > hx - 4 && x < hx + 50 && y < gy + 4) return false; // not through the house
+    const mail = stat.mailbox;
+    if (mail && Math.abs(x - mail.x) <= 9 && y >= mail.y - 19 && y <= mail.y + 2) return false;
     if (y >= fr[x] + 3) return true; // on the grass
     return frozen && x < hx - 52 && y >= yW + 6; // or out on the ice
   }
@@ -1527,7 +1524,7 @@ export function mountScene() {
       statKey = '';
     }
     const sc = now(),
-      key = [W, H, Math.round(sc.t * 20), sc.month, sc.wx, sc.temp].join();
+      key = [W, H, Math.round(sc.t * 20), sc.month, sc.wx, sc.temp, ...sunHours(sc.month)].join();
     if (key !== statKey) {
       statKey = key;
       buildStatic();
@@ -1609,7 +1606,7 @@ export function mountScene() {
 
     // sun and moon cross the right-hand sky
     const wide0 = !phone();
-    const [rise, set] = SUN[m],
+    const [rise, set] = sunHours(m),
       p = (sc.t - rise) / (set - rise),
       q = ((sc.t - set + 24) % 24) / (24 - (set - rise));
     const moonArc = (u) => [
@@ -1645,33 +1642,12 @@ export function mountScene() {
     g.globalAlpha = 1;
 
     // clouds. Fair weather: heaped cumulus in three tones, lit on top, shaded underneath (pink at dusk).
-    // Rain and snow retain the heavier banks of cloud.
     const cHi = mix(mix([134, 140, 166], T('#ffffff'), d), HZ, 0.08 + gloom * 0.45),
       cMid = mix(cHi, T('#a2b9dc'), 0.33),
       cLo = mix(mix(cHi, T('#93a9cf'), 0.54), SKY_G[2], tw * 0.5 * (1 - gloom));
-    if (sc.wx === 'overcast') {
-      const offset = Math.floor(frame * 0.02) % stratus.width;
+    if (wx.cover > 0.8) {
+      const offset = Math.floor(frame * 0.01) % stratus.width;
       for (let x = -offset; x < W; x += stratus.width) g.drawImage(stratus, x, 0);
-    } else if (wx.cover > 0.8) {
-      for (let i = 2; i >= 0; i--) {
-        const col = mix(HZ, T('#8a90aa'), 0.8 - i * 0.22),
-          body2 = css(col),
-          lip = css(mix(col, HZ, 0.4)),
-          base = yW * (0.15 + i * 0.13),
-          drift = frame * 0.008 * (i + 1);
-        for (let x = 0; x < W; x++) {
-          const u = x + drift,
-            yb = Math.round(
-              base +
-                Math.sin(u * 0.055 + i * 1.7) * 3 + Math.sin(u * 0.132 + i) * 1.6 +
-                Math.abs(Math.sin(u * 0.021 + i * 4)) * 6 +
-                Math.sin(u * 0.008 + i) * 4
-            );
-          R(body2, x, 0, 1, yb - 1);
-          R(lip, x, yb - 1, 1, 2);
-          if (Math.sin(u * 0.09 + i) > 0.35) R(lip, x, yb + 2);
-        }
-      }
     } else {
       // Drift together in separate horizontal slots, including across the wrap.
       const span = W + 90;
@@ -2001,6 +1977,7 @@ export function mountScene() {
   /* ===== the live line, and the mockup controls ===== */
   const $ = (id) => document.getElementById(id);
   function refresh() {
+    void checkWeather();
     const sc = now(),
       d = daylight(sc.t, sc.month);
     const say = (id, v) => {
@@ -2010,7 +1987,7 @@ export function mountScene() {
     $('pvAP').textContent = d >= 0.5 ? 'Day' : 'Night';
     $('pvLive').hidden = sc.live;
     $('mock').dataset.custom = String(!sc.live);
-    $('mock').innerHTML = d >= 0.5 ? SUN_I : MOON_I;
+    $('mock').innerHTML = d >= 0.5 ? SUN_ICON : MOON_ICON;
     try {
       if (sc.live) sessionStorage.removeItem('tdh-scene');
       else
@@ -2201,7 +2178,17 @@ export function mountScene() {
     refresh();
   });
 
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && scene.live) refresh();
+  });
   new ResizeObserver(draw).observe(box);
+  // Fonts can finish loading after the first frame and wrap the mobile links.
+  new ResizeObserver(() => {
+    if (phone() && document.body.dataset.kind === 'home') {
+      statKey = '';
+      draw(true);
+    }
+  }).observe(document.querySelector('.topnav'));
   /* carry on from where the previous page left the clouds and the little person */
   try {
     const last = JSON.parse(sessionStorage.getItem('tdh-scene-shot') || 'null');
@@ -2222,21 +2209,33 @@ export function mountScene() {
     }
   } catch (e) {}
   refresh();
-  setInterval(
-    () => {
-      if (document.hidden) return;
+  // Keep the landscape still behind reading panels. Rain uses the same
+  // scheduler as the character so a rain frame never needs a second draw.
+  let animationTimer;
+  let nextStep = 0;
+  function animate() {
+    clearTimeout(animationTimer);
+    if (document.hidden || document.body.dataset.kind !== 'home' || calm) return;
+    const time = performance.now();
+    const step = time >= nextStep;
+    if (step) {
+      nextStep = time + 150;
       frame++;
-      draw();
-    },
-    calm ? 20000 : 150
-  );
+    }
+    const raining = scene.wx === 'rain';
+    if (step || raining) draw(!step);
+    animationTimer = setTimeout(animate, raining ? 50 : 150);
+  }
+  new MutationObserver(animate).observe(document.body, {
+    attributes: true,
+    attributeFilter: ['data-kind'],
+  });
+  document.addEventListener('visibilitychange', animate);
+  animate();
+  // Refresh the clock and lighting even on a static reading screen.
   setInterval(() => {
-    if (scene.live) refresh();
+    if (!document.hidden && scene.live) refresh();
   }, 30000);
-  /* rain falls fast, so while it rains the picture redraws more often */
-  setInterval(() => {
-    if (!calm && !document.hidden && stat && stat.sc.wx === 'rain') draw(true);
-  }, 40);
   // Reduced motion redraws only every 20 seconds, so clear the still heart explicitly.
   function greet() {
     heartUntil = performance.now() + 1200;
@@ -2249,6 +2248,7 @@ export function mountScene() {
   addEventListener('keydown', (e) => {
     const k = e.key.toLowerCase();
     if (
+      document.querySelector('dialog[open]') ||
       !'wasd'.includes(k) ||
       k.length !== 1 ||
       e.ctrlKey ||

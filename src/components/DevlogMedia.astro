@@ -12,9 +12,14 @@ const { file } = Astro.props;
   file.kind === 'image' ? (
     <img class="devlog__media" src={file.url} alt="" loading="lazy" />
   ) : file.kind === 'video' ? (
-    <video class="devlog__media" src={file.url} controls preload="metadata" playsinline />
+    <a class="devlog__play" href={file.url} data-play-video>
+      <svg width="24" height="24" viewBox="0 0 8 8" aria-hidden="true">
+        <path fill="currentColor" d="M1 0h1v1h2v1h2v1h1v2H6v1H4v1H2v1H1z" />
+      </svg>
+      Play video
+    </a>
   ) : (
-    <audio class="devlog__audio" src={file.url} controls preload="metadata" />
+    <audio class="devlog__audio" src={file.url} controls preload="none" />
   )
 }
 
@@ -25,8 +30,7 @@ const { file } = Astro.props;
     max-width: 100%;
   }
 
-  img,
-  video {
+  img {
     height: auto;
   }
 </style>

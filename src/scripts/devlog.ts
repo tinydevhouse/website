@@ -119,6 +119,24 @@ export function mountDevlog() {
   if (!root || root.dataset.devlogReady === 'true') return;
   root.dataset.devlogReady = 'true';
 
+  // Keep the media URL off the player until the visitor requests playback.
+  for (const link of root.querySelectorAll<HTMLAnchorElement>('[data-play-video]')) {
+    link.addEventListener('click', (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const video = document.createElement('video');
+      video.className = 'devlog__media';
+      video.controls = true;
+      video.playsInline = true;
+      video.src = link.href;
+      video.addEventListener('error', () => video.replaceWith(link), { once: true });
+      link.replaceWith(video);
+      video.focus({ preventScroll: true });
+      // If autoplay is restricted the native controls are still available.
+      void video.play().catch(() => {});
+    });
+  }
+
   for (const post of root.querySelectorAll<HTMLElement>('.devlog__post')) {
     const header = post.querySelector<HTMLElement>('.devlog__date');
     const carousel = post.querySelector<HTMLElement>('.devlog__carousel');

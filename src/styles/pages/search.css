@@ -98,9 +98,9 @@
 /* the page's title in the pixel face; the headings inside it in the reading face */
 #search .pagefind-ui__result-inner > .pagefind-ui__result-title {
   font-family: var(--font-px);
-  font-size: 26px;
+  font-size: var(--px-heading);
   font-weight: 400;
-  line-height: 30px;
+  line-height: 33px;
   font-synthesis: none;
 }
 
@@ -133,11 +133,11 @@
   line-height: 27px;
 }
 
-/* the matched words: the theme's own green, solid, with the text colour that goes on it */
+/* the matched words: lamplight, with the text colour that goes on it */
 #search mark {
   padding: 0 2px;
-  background: var(--green);
-  color: var(--on-green);
+  background: var(--action);
+  color: var(--on-action);
 }
 
 #search .pagefind-ui__button {

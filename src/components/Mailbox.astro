@@ -1,0 +1,198 @@
+---
+import { getCollection } from 'astro:content';
+import { withBase } from '../utils/paths';
+import FormattedDate from './FormattedDate.astro';
+
+const [posts, articles, notes] = await Promise.all([
+  getCollection('blog', ({ data }) => !data.draft),
+  getCollection('devlogArticles'),
+  getCollection('devlogNotes'),
+]);
+const entries = [
+  ...[...posts, ...articles].map((post) => ({
+    date: post.collection === 'blog' ? post.data.pubDate : new Date(post.data.createdAt),
+    title: post.data.title,
+    href: withBase(`/blog/${post.id}/`),
+    kind: 'Blog',
+  })),
+  ...notes.map(({ data }) => ({
+    date: new Date(data.createdAt),
+    title: data.text.trim() || 'A new note',
+    href: withBase('/notes/') + '#note-' + encodeURIComponent(data.id),
+    kind: 'Note',
+  })),
+]
+  .sort((a, b) => b.date.getTime() - a.date.getTime())
+  .slice(0, 5);
+---
+
+<button
+  id="mailbox"
+  class="hud"
+  type="button"
+  aria-label="Open mailbox"
+  aria-haspopup="dialog"
+  aria-controls="mail"
+  data-latest={entries[0]?.date.getTime()}
+  hidden
+>
+  <svg aria-hidden="true" viewBox="0 0 12 9" shape-rendering="crispEdges">
+    <path fill="#b3b6c0" d="M0 1h12v7h-1v1H1V8H0z" />
+    <path fill="#d2d5dc" d="M0 0h12v8H0z" />
+    <path fill="#e9ebef" d="M0 7h1V6h2V5h2V4h2v1h2v1h2v1h1v1H0z" />
+    <path fill="#bfc3cd" d="M0 1h12v1h-1v1H9v1H8v1H7v1H5V5H4V4H3V3H1V2H0z" />
+    <path fill="#fafbfc" d="M0 0h12v1h-1v1H9v1H8v1H7v1H5V4H4V3H3V2H1V1H0z" />
+  </svg>
+</button>
+<dialog id="mail" aria-labelledby="mail-title">
+  <header>
+    <h2 class="tdh-heading" id="mail-title">What's new</h2>
+    <form method="dialog"><button aria-label="Close mailbox">×</button></form>
+  </header>
+  {
+    entries.map(({ date, title, href, kind }) => (
+      <a href={href}>
+        <span class="tdh-meta">
+          {kind} · <FormattedDate date={date} />
+        </span>
+        <span>{title}</span>
+      </a>
+    ))
+  }
+  {!entries.length && <p>No mail yet.</p>}
+</dialog>
+
+<script>
+  const mailbox = document.querySelector<HTMLButtonElement>('#mailbox')!;
+  const panel = document.querySelector<HTMLDialogElement>('#mail')!;
+  const latest = Number(mailbox.dataset.latest);
+  const key = 'tdh-mail-seen';
+  let seen = 0;
+  try {
+    seen = Number(localStorage.getItem(key));
+  } catch {
+    /* Storage is optional. */
+  }
+
+  function refreshMail() {
+    const age = Date.now() - latest;
+    const unread = latest > seen && age >= 0 && age < 14 * 86400000;
+    mailbox.classList.toggle('unread', unread);
+    mailbox.setAttribute('aria-label', unread ? 'Open mailbox, new posts' : 'Open mailbox');
+  }
+  refreshMail();
+  window.addEventListener('pageshow', refreshMail);
+  mailbox.addEventListener('click', () => {
+    panel.showModal();
+    if (!mailbox.classList.contains('unread')) return;
+    seen = latest;
+    refreshMail();
+    try {
+      localStorage.setItem(key, String(seen));
+    } catch {
+      /* Keep the read state for this visit. */
+    }
+  });
+  panel.addEventListener('click', (event) => {
+    if (event.target !== panel) return;
+    const rect = panel.getBoundingClientRect();
+    if (
+      event.clientX < rect.left ||
+      event.clientX > rect.right ||
+      event.clientY < rect.top ||
+      event.clientY > rect.bottom
+    )
+      panel.close();
+  });
+</script>
+
+<style>
+  #mailbox {
+    position: fixed;
+    width: 54px;
+    height: 66px;
+    transform: translate(-50%, -100%);
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    padding: 0;
+  }
+  svg {
+    display: none;
+    position: absolute;
+    width: 36px;
+    filter: drop-shadow(0 3px 0 rgb(35 38 55 / 18%));
+    left: 9px;
+    top: -18px;
+  }
+  .unread svg {
+    display: block;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .unread svg {
+      animation: mail-hop 3.5s steps(2) infinite;
+    }
+  }
+
+  @keyframes mail-hop {
+    0%,
+    24%,
+    100% {
+      transform: translateY(0);
+    }
+    12% {
+      transform: translateY(-6px);
+    }
+  }
+  dialog {
+    width: min(390px, 88vw);
+    max-height: 78dvh;
+    margin: auto;
+    border: 3px solid var(--outline);
+    padding: 12px 21px;
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 6px 6px var(--shade);
+  }
+  dialog::backdrop {
+    background: var(--veil);
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  h2 {
+    margin: 0;
+  }
+  form button {
+    background: none;
+    color: inherit;
+    border: 0;
+    font-size: 26px;
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
+  }
+  a {
+    display: block;
+    padding: 12px 0;
+    border-top: 1px solid var(--rule);
+    color: inherit;
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--link);
+  }
+  a span {
+    display: block;
+  }
+  a span:last-child {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+</style>

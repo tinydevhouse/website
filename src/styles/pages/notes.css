@@ -45,6 +45,25 @@
   border-block-start: var(--line) solid var(--rule);
 }
 
+.devlog__play {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 9;
+  max-height: 60vh;
+  background: var(--paper-sunk);
+  border: var(--line) solid var(--rule);
+  font: var(--px-heading) var(--font-px);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.devlog__play:hover {
+  color: var(--link);
+  border-color: currentColor;
+}
+
 video.devlog__media {
   aspect-ratio: auto 16 / 9;
   max-height: 60vh;
@@ -137,7 +156,7 @@ video.devlog__media {
 
 .devlog__carousel-dots button[aria-current='true']::before,
 .devlog__carousel-dots button:hover::before {
-  background: var(--green);
+  background: var(--leaf);
 }
 
 .devlog__actions {
@@ -166,7 +185,7 @@ video.devlog__media {
 }
 .devlog__share:hover,
 .devlog__carousel-arrow:not([aria-disabled='true']):hover {
-  color: var(--green);
+  color: var(--link);
 }
 
 .devlog__share-status {

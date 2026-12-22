@@ -5,6 +5,7 @@ import '../styles/pages/search.css';
 import '../styles/pages/notes.css';
 import config from '../../astro-theme-config';
 import BaseHead from '../components/BaseHead.astro';
+import Mailbox from '../components/Mailbox.astro';
 import SearchIcon from '../components/SearchIcon.astro';
 import ImageLightbox from '../components/ImageLightbox.astro';
 import { SITE_DESCRIPTION } from '../consts';
@@ -141,6 +142,7 @@ const weathers = [
         aria-label="Time, season and weather"
         aria-expanded="false"></button>
     </nav>
+    <Mailbox />
     <p class="tdh-plate bubble hud" id="bubble">{SITE_DESCRIPTION.split(/(?<=\.) /).map((sentence, i) => <>{i > 0 && <br />}{sentence}</>)}</p>
     <div class="tdh-plate ctl hud" id="preview" hidden>
       <p class="tdh-meta">Time</p>
@@ -180,6 +182,7 @@ const weathers = [
         }
       </div>
       <button class="tdh-btn tdh-btn--quiet" id="pvLive" type="button" hidden>Reset</button>
+      <small><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Weather by Open-Meteo</a></small>
     </div>
 
     <!-- Every other page opens in the one tabbed panel over the dimmed scene. It scrolls inside itself. -->

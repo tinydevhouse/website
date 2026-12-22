@@ -1,10 +1,12 @@
 // @ts-check
 
+import weather from './netlify/functions/weather.mts';
 import mdx from '@astrojs/mdx';
 import { unified } from '@astrojs/markdown-remark';
 import sitemap from '@astrojs/sitemap';
 import { defineConfig } from 'astro/config';
 import process from 'node:process';
+import { existsSync } from 'node:fs';
 import rehypeAutolinkHeadings from 'rehype-autolink-headings';
 import rehypeExpressiveCode from 'rehype-expressive-code';
 import rehypeSlug from 'rehype-slug';
@@ -31,6 +33,22 @@ function withoutConfiguredBase(pathname) {
 export default defineConfig({
   site: configuredSite,
   base: configuredBase || undefined,
+  // Plain Astro dev does not start the Netlify functions server.
+  vite: {
+    plugins: [
+      {
+        name: 'local-scene-weather',
+        configureServer(server) {
+          if (existsSync('.env.local')) process.loadEnvFile('.env.local');
+          server.middlewares.use('/.netlify/functions/weather', async (_req, res) => {
+            const result = await weather();
+            res.writeHead(result.status, Object.fromEntries(result.headers));
+            res.end(await result.text());
+          });
+        },
+      },
+    ],
+  },
   devToolbar: {
     enabled: false,
   },

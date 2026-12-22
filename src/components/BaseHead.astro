@@ -1,4 +1,9 @@
 ---
+import '@fontsource/jersey-10';
+import '@fontsource/jersey-25';
+import '@fontsource-variable/geist/wght.css';
+import '@fontsource-variable/geist/wght-italic.css';
+import '@fontsource-variable/geist-mono/wght.css';
 import '../styles/global.css';
 import type { ImageMetadata } from 'astro';
 import config from '../../astro-theme-config';
@@ -67,9 +72,6 @@ const rssHref = new URL(withBase('/rss.xml'), Astro.site).toString();
 const sitemapHref = new URL(withBase('/sitemap-index.xml'), Astro.site).toString();
 const pageHref = pageUrl ? new URL(pageUrl, Astro.site).toString() : Astro.url.toString();
 const ogImageHref = ogImage?.toString();
-const fontStylesheetHref =
-  'https://fonts.googleapis.com/css2?family=Geist+Pixel&family=Geist+Mono:wght@400;500;600&family=Geist:ital,wght@0,400;0,600;1,400&display=swap';
-
 // WebSite JSON-LD for website pages only.
 const websiteJsonLd =
   type === 'website'
@@ -176,10 +178,6 @@ const websiteJsonLd =
   })();
 </script>
 
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="preload" href={fontStylesheetHref} as="style" />
-<link href={fontStylesheetHref} rel="stylesheet" />
 <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} sizes="any" />
 <link rel="icon" type="image/png" href={withBase('/favicon-32x32.png')} sizes="32x32" />
 <link rel="icon" type="image/png" href={withBase('/favicon-16x16.png')} sizes="16x16" />

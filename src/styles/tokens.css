@@ -13,10 +13,16 @@
    ------------------------------------------------------------ */
 :root {
   /* Font Families */
-  --font-sans: 'Geist', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: 'Geist Mono', 'SFMono-Regular', ui-monospace, monospace;
-  /* The pixel face is rationed: page titles (52px) and headings (26px) only. */
-  --font-px: 'Geist Pixel', 'Geist Mono', ui-monospace, monospace;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: 'Geist Mono Variable', 'SFMono-Regular', ui-monospace, monospace;
+  /* The pixel faces are rationed: Jersey 25 for the site's name, Jersey 10 for titles and headings.
+     Each is only sharp at sizes where one of its cells is a whole number of screen pixels. */
+  --font-px: 'Jersey 10', 'Geist Mono Variable', ui-monospace, monospace;
+  --font-wordmark: 'Jersey 25', var(--font-px);
+  --px-heading: 37.3333px; /* 2px cells */
+  --px-title: 56px; /* 3px cells, the same as the scene */
+  --px-wordmark-small: 82px; /* 2px cells */
+  --px-wordmark: 123px; /* 3px cells, the same as the scene */
   --font-read: var(--font-sans);
   --font-display: var(--font-px);
   --font-title: var(--font-px);
@@ -236,7 +242,7 @@
    read as distinct sections. */
 /* stylelint-disable-next-line no-duplicate-selectors */
 :root {
-  --color-accent: var(--ctp-green);
+  --color-accent: var(--leaf);
   --color-success: var(--ctp-green);
   --color-warning: var(--ctp-peach);
   --color-blue: var(--color-accent);
@@ -277,10 +283,15 @@
   --outline: var(--ctp-crust);
   --slate: var(--ctp-surface1); /* the panel's frame band; never carries text */
   --slate-deep: var(--ctp-mantle); /* resting tabs, hovered slots */
-  --green: var(--ctp-green); /* the one accent: primary action and links */
-  --green-deep: color-mix(in srgb, var(--ctp-green) 82%, var(--ctp-crust));
-  --on-green: #181926;
-  --link: var(--green);
+  /* Accents taken from the scene. Day overrides them below with darker steps, for light paper. */
+  --leaf: #94b776; /* trees: links and Notes */
+  --door: #7fb0c6; /* cottage door: Projects */
+  --twilight: #b3a5d8; /* dusk sky: Blog */
+  --brick: #e8917f; /* cottage walls: About */
+  --action: #f9d98a; /* a lit window: the one primary button */
+  --action-deep: #e3a92f;
+  --on-action: #16182b;
+  --link: var(--leaf);
   --yellow: var(--ctp-yellow); /* the waffle icon only */
   --yellow-deep: color-mix(in srgb, var(--ctp-yellow) 78%, var(--ctp-crust));
   --focus: var(--ctp-lavender);
@@ -313,10 +324,12 @@
   --outline: var(--ctp-subtext1);
   --slate: var(--ctp-surface2);
   --slate-deep: var(--ctp-surface0);
-  /* Catppuccin's own convention: text on an accent colour is the flavour's base. On Latte
-     that is near-white on green, about 3:1, which the palette accepts. */
-  --green-deep: #368a24;
-  --on-green: var(--ctp-base);
+  --leaf: #437746;
+  --door: #3f6f86;
+  --twilight: #6b5b96;
+  --brick: #a53f3d;
+  --action: #f3c95c;
+  --on-action: #363a4f;
   --yellow-deep: #b86f0c;
   --focus: var(--ctp-text);
   --scene: #a0bef4;

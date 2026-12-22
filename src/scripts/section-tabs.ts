@@ -1,6 +1,5 @@
 import { mountProjects } from './project-gallery';
 import { mountDevlog } from './devlog';
-import { mountDitherPortraits } from './dither-portrait';
 import { mountImageLightbox } from './image-lightbox';
 import { mountSearchPage } from './search-page';
 
@@ -15,6 +14,12 @@ const pageMetadata = [
 ].join(',');
 
 const route = (url: URL) => url.pathname.replace(/\/$/, '');
+
+async function mountDitherPortraits(root: HTMLElement, signal: AbortSignal) {
+  if (!root.querySelector('[data-dither-portrait]')) return;
+  const portrait = await import('./dither-portrait');
+  if (!signal.aborted) portrait.mountDitherPortraits(root, signal);
+}
 
 export function mountSectionTabs() {
   const scroller = document.querySelector<HTMLElement>('#scroller');

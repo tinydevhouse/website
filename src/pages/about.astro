@@ -1,10 +1,11 @@
 ---
 import config from '../../astro-theme-config';
-import profilePhoto from '../assets/profile.jpeg';
+import { portraitMask } from '../utils/portrait';
 import BaseLayout from '../layouts/BaseLayout.astro';
 
 const about = config.about;
-const profileImageUrl = about.profileImage.trim() || profilePhoto.src;
+const profileImageUrl = about.profileImage.trim();
+const mask = profileImageUrl ? null : await portraitMask('src/assets/profile.jpeg');
 const leadParagraphs = Array.isArray(about.lead) ? about.lead : [about.lead];
 const [headlineFirst, headlineSecond] = about.headline;
 const statementParagraphs = Array.isArray(about.statement) ? about.statement : [about.statement];
@@ -29,18 +30,27 @@ const external = (href: string) => /^https?:/.test(href);
   <main id="main-content" class="tdh-content tdh-content--index about-page studio-index">
     <section class="about-hero" aria-labelledby="about-title">
       <aside class="profile" aria-label="Profile">
-        <!-- the photo is redrawn as a two-colour dither by src/scripts/dither-portrait.ts -->
-        <figure class="profile-media" data-dither-portrait data-dither-cell="1">
-          <img
-            src={profileImageUrl}
-            width="264"
-            height="264"
-            alt={`Portrait of ${about.name}`}
-            loading="eager"
-            referrerpolicy="no-referrer"
-          />
-          <canvas aria-hidden="true"></canvas>
-        </figure>
+        {
+          profileImageUrl ? (
+            <figure class="profile-media" data-dither-portrait data-dither-cell="1">
+              <img
+                src={profileImageUrl}
+                width="264"
+                height="264"
+                alt={`Portrait of ${about.name}`}
+                referrerpolicy="no-referrer"
+              />
+              <canvas aria-hidden="true" />
+            </figure>
+          ) : (
+            <figure
+              class="profile-media portrait-mask"
+              role="img"
+              aria-label={`Portrait of ${about.name}`}
+              style={`--portrait: ${mask}`}
+            />
+          )
+        }
 
         <div class="profile-summary">
           <h2 class="tdh-heading">{about.name}</h2>

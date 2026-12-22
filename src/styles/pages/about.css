@@ -39,6 +39,26 @@
     background: var(--paper-sunk);
   }
 
+  .portrait-mask {
+    --dark-ink: var(--paper);
+    --light-ink: var(--ink);
+    background: var(--dark-ink);
+  }
+
+  :root[data-tone='day'] & .portrait-mask {
+    --dark-ink: var(--ink);
+    --light-ink: var(--paper);
+  }
+
+  .portrait-mask::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--light-ink);
+    mask: var(--portrait) center / 100% 100% no-repeat;
+    image-rendering: pixelated;
+  }
+
   .profile-media img,
   .profile-media canvas {
     display: block;

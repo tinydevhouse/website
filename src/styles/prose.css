@@ -266,6 +266,8 @@
 .prose .beta-signup h2,
 .prose .beta-signup-modal h2 {
   margin-block-start: 0;
+  font-family: var(--font-read);
+  font-weight: 600;
   font-size: var(--text-headline);
   line-height: var(--leading-snug);
 }
@@ -329,12 +331,6 @@
   flex-wrap: wrap;
   gap: var(--space-3);
   align-items: center;
-}
-
-.prose .beta-signup-trigger:hover,
-.prose .beta-signup-form button:hover {
-  background: var(--color-blue);
-  color: var(--bg-primary);
 }
 
 .prose .beta-signup-form button:disabled {
