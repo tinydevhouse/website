@@ -442,8 +442,8 @@ export function mountScene() {
     // land and water
     const GROUND = {
       snow: ['#e9eef8', '#cbd6ec', '#ffffff'],
-      spring: ['#a2c687', '#8fb578', '#bde3a6'],
-      summer: ['#87b575', '#709f68', '#a6d890'],
+      spring: ['#94bc5b', '#80aa50', '#b3d075'],
+      summer: ['#799f61', '#668d54', '#94b776'],
       autumn: ['#b6b674', '#a2a263', '#ccd885'],
       winter: ['#97a47e', '#828f6f', '#b0b992'],
     }[snowy ? 'snow' : season].map(T);
@@ -456,12 +456,12 @@ export function mountScene() {
       snowC = T('#f2f5fb');
     const leafFar = {
       spring: [
-        ['#a6d694', '#86bf7a'],
-        ['#bfe0aa', '#9ccb8b'],
+        ['#94bf4b', '#70a044'],
+        ['#a5c85a', '#80a94c'],
       ],
       summer: [
-        ['#74b36b', '#5b9557'],
-        ['#86bf74', '#69a561'],
+        ['#679557', '#50794a'],
+        ['#779e60', '#5e884f'],
       ],
       autumn: [
         ['#ecba4c', '#d1973a'],
@@ -724,8 +724,8 @@ export function mountScene() {
     ];
     // Keep the trunk visible below the canopy, with softer glimpses through the branches.
     const green = T({
-      spring: '#699265',
-      summer: '#53815c',
+      spring: '#62894b',
+      summer: '#4c7453',
       autumn: '#5e805e',
       winter: '#55736a',
     }[season]);
@@ -760,12 +760,12 @@ export function mountScene() {
     spruce(Math.round(W * 0.965), smallSpruce, 2);
     const LEAF = {
       spring: [
-        ['#7fb860', '#9ccf74', '#bfe38f'],
-        ['#86bd68', '#a6d67e', '#c8e89a'],
+        ['#629638', '#8abe40', '#b4d951'],
+        ['#659f38', '#95c747', '#bddd62'],
       ],
       summer: [
-        ['#4f9150', '#63a957', '#84c66f'],
-        ['#57985a', '#70b360', '#93cf7a'],
+        ['#437746', '#58904c', '#78a958'],
+        ['#487c49', '#639653', '#82ad62'],
       ],
       autumn: [
         ['#b85c30', '#d9783f', '#eea05a'],
@@ -873,8 +873,8 @@ export function mountScene() {
     const bx = hx + 66,
       bBase = fr[Math.min(W - 1, bx)] + 1,
       leaf = {
-        spring: ['#bfe38f', '#9ccf74'],
-        summer: ['#84c66f', '#63a957'],
+        spring: ['#b4d951', '#8abe40'],
+        summer: ['#78a958', '#58904c'],
         autumn: ['#f4d168', '#e3b043'],
       }[season];
     if (bx < W - 10) {
@@ -1453,6 +1453,14 @@ export function mountScene() {
     draw(true);
   }
 
+  // Overlapping crests [centre, radius, height] in a 48-cell-wide cloud.
+  const cloudShapes = [
+    [[13, 9, 10], [25, 11, 19], [34, 7, 9], [9, 5, 6], [20, 6, 8], [38, 6, 7]],
+    [[12, 8, 8], [21, 7, 6], [32, 10, 12], [39, 5, 7], [15, 5, 5], [26, 6, 5]],
+    [[16, 8, 12], [23, 9, 16], [32, 9, 11], [9, 6, 7], [18, 7, 8], [34, 6, 6], [41, 4, 4]],
+    [[11, 7, 7], [22, 10, 11], [34, 8, 8], [29, 6, 5], [8, 5, 4]],
+  ];
+
   function draw(manual) {
     const w = box.clientWidth,
       h = box.clientHeight;
@@ -1613,53 +1621,48 @@ export function mountScene() {
         }
       }
     } else {
-      const nC = Math.round(1 + (wx.cover * W) / 24);
+      // Drift together in separate horizontal slots, including across the wrap.
+      const span = W + 90;
+      const nC = Math.max(2, Math.round(span / (wx.cover < 0.2 ? 185 : 94)));
+      const spacing = span / nC;
+      const misty = sc.wx === 'fog';
       for (let i = 0; i < nC; i++) {
-        const wC = 36 + hash(i, 41) * 58,
-          base = Math.round(yW * (0.14 + hash(i, 42) * 0.5)),
-          n = 5 + ((hash(i, 45) * 4) | 0),
-          rmax = (wC / n) * 1.15;
-        const x0 = Math.round(
-            ((hash(i, 44) * (W + 140) + frame * (0.006 + hash(i, 43) * 0.01)) % (W + 140)) - 80
-          ),
-          lobes = [];
-        for (let k = 0; k < n; k++) {
-          const r = Math.max(
-            2,
-            rmax *
-              (0.4 + 0.6 * Math.sin((Math.PI * (k + 0.5)) / n)) *
-              (0.7 + hash(i * 9 + k, 46) * 0.6)
-          );
-          lobes.push([
-            x0 + ((k + 0.5) * wC) / n,
-            base - r * 0.5 - hash(i * 9 + k, 47) * r * 0.7,
-            r,
-          ]);
-        }
-        // one outline for the whole cloud, then shade it top to bottom so no single puff shows through
-        const xa = Math.floor(lobes[0][0] - lobes[0][2]),
-          xb = Math.ceil(lobes[n - 1][0] + lobes[n - 1][2]);
-        g.globalAlpha = 0.42 + d * 0.55;
-        for (let x = xa; x <= xb; x++) {
-          let top = 1e9;
-          for (const [cx, cy, r] of lobes) {
-            const dx = x - cx;
-            if (Math.abs(dx) <= r) top = Math.min(top, cy - Math.sqrt(r * r - dx * dx));
+        const puffs = cloudShapes[i % cloudShapes.length];
+        const width = Math.min(Math.floor(spacing - 12),
+          Math.round((i % 3 === 1 ? 34 : 56) + hash(i, 41) * 32));
+        const scale = width / 48;
+        const base = Math.round(yW * (0.23 + hash(i, 42) * 0.42));
+        const x0 = Math.round(((i + 0.5) * spacing + frame * 0.012) % span - 45 - width / 2);
+        if (x0 + width < 0 || x0 >= W) continue;
+        const sky = bands[Math.round(NB * base / yW)];
+        const shades = [cLo, cMid, mix(cMid, cHi, 0.45), cHi].map((c) =>
+          css(mix(c, sky, misty ? 0.48 : 0.1)));
+        const opacity = (0.36 + d * 0.57) * (i % 3 === 1 ? 0.78 : 1);
+        const lift = scale * (misty ? 0.38 : 0.65 + 0.26 * hash(i, 43));
+        for (let x = 0; x < width; x++) {
+          const u = x / scale;
+          let crest = 0;
+          for (const [center, radius, height] of puffs) {
+            const dx = (u - center) / radius;
+            if (Math.abs(dx) >= 1) continue;
+            const curve = Math.sqrt(1 - dx * dx);
+            crest = Math.max(crest, (height - radius * (1 - curve)) * Math.min(1, curve * 1.4));
           }
-          top = Math.round(top);
-          const bot = base - Math.round(1.2 * Math.sin((x - xa) * 0.13 + i) +
-            0.65 * Math.cos((x - xa) * 0.33)) - (x - xa < 2 || xb - x < 2 ? 1 : 0),
-            hgt = bot - top;
-          if (hgt < 1) continue;
-          // Offset the lit crest and the shadow shelf so they follow different contours.
-          const u = x - xa;
-          const hi = Math.min(hgt, Math.max(1, Math.round(
-            hgt * 0.48 + 1.7 * Math.sin(u * 0.29 + i) + Math.cos(u * 0.49)
-          )));
-          R(css(cHi), x, top, 1, hi);
-          if (hgt > hi) R(css(cMid), x, top + hi, 1, hgt - hi);
-          const shade = Math.min(hgt - hi, Math.round(hgt * 0.21 + 1.5 * Math.sin(u * 0.19)));
-          if (shade > 0) R(css(cLo), x, bot - shade, 1, shade);
+          if (!crest) continue;
+          // Shade one continuous mass. Keep the texture anchored to the moving cloud.
+          const ripple = Math.sin(u * 0.58 + i) + 0.5 * Math.sin(u * 1.37);
+          const top = Math.round(lift * (crest + ripple * 0.75));
+          const bottom = Math.round(scale * (0.13 * crest + Math.sin(u * 0.35 + i)));
+          const depth = top + bottom;
+          if (depth < 2) continue;
+          for (let j = 0; j < depth; j++) {
+            const patch = hash((x >> 2) + i * 31, j >> 1) - 0.5;
+            const level = (j + 0.5) / depth;
+            const lightness = level + 0.11 * ripple + patch * 0.22;
+            const shade = Math.min(3, Math.max(0, Math.floor(lightness * 4)));
+            g.globalAlpha = opacity * Math.min(1, depth / 6) * (0.22 + 0.78 * smooth(level * 2));
+            R(shades[shade], x0 + x, base + bottom - j);
+          }
         }
       }
     }
@@ -1892,6 +1895,19 @@ export function mountScene() {
         g.globalAlpha = 1;
       }
       guy.box = [cx - 5, fy - 19, 11, 21];
+    }
+
+    // A thinner veil drifts in front of the trees, cottage and character.
+    if (sc.wx === 'fog') {
+      for (let x = 0; x < W; x += 2) {
+        const phase = x * 0.026 + frame * 0.009;
+        const bank = H * (0.81 + 0.032 * Math.sin(phase) + 0.014 * Math.cos(phase * 2));
+        g.globalAlpha = 0.22 + 0.09 * Math.cos(phase * 0.7);
+        g.drawImage(fogRibbon, x, Math.round(bank - H * 0.21), 2, Math.round(H * 0.42));
+        g.globalAlpha = 0.11 + 0.07 * Math.sin(phase);
+        g.drawImage(fogRibbon, x, Math.round(H * 0.82), 2, Math.round(H * 0.28));
+      }
+      g.globalAlpha = 1;
     }
 
     // weather
