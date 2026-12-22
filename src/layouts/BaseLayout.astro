@@ -7,6 +7,7 @@ import config from '../../astro-theme-config';
 import BaseHead from '../components/BaseHead.astro';
 import Mailbox from '../components/Mailbox.astro';
 import SearchIcon from '../components/SearchIcon.astro';
+import { WORDMARK } from '../utils/wordmark';
 import ImageLightbox from '../components/ImageLightbox.astro';
 import { SITE_DESCRIPTION } from '../consts';
 import { withBase, withoutBase } from '../utils/paths';
@@ -125,7 +126,9 @@ const weathers = [
 
     <!-- Home: the name on the sky, a row of slots, one speech bubble, and the scene control.
          These carry the `hud` class and are hidden on every other page. -->
-    <h1 class="wordmark hud">Tiny Dev<br />House</h1>
+    <h1 class="wordmark hud">
+      <span class="sr-only">Tiny Dev House</span><Fragment set:html={WORDMARK} />
+    </h1>
     <nav class="tdh-slots topnav hud" aria-label="Site">
       {
         sections.map((item) => (

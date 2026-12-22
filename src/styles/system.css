@@ -683,14 +683,15 @@ body[data-kind='page'] .hud {
   top: calc(18px + env(safe-area-inset-top, 0px));
   left: var(--gl);
   margin: 0;
-  font-family: var(--font-wordmark);
-  font-weight: 400;
-  font-synthesis: none;
-  font-size: var(--px-wordmark);
-  line-height: 93px;
   color: var(--ink);
-  text-shadow: 3px 3px 0 var(--shade);
   pointer-events: none;
+}
+/* the lettering is 112 pixels wide; each one matches a scene pixel here and is 2px on smaller screens */
+.wordmark svg {
+  display: block;
+  width: calc(112 * var(--wordmark-px, 3px));
+  height: auto;
+  filter: drop-shadow(3px 3px 0 var(--shade));
 }
 .topnav {
   position: fixed;
@@ -773,8 +774,7 @@ body[data-kind='page'] .hud {
 
 @media (min-width: 761px) and (max-width: 1020px) {
   .wordmark {
-    font-size: var(--px-wordmark-small);
-    line-height: 62px;
+    --wordmark-px: 2px;
   }
   .topnav .tdh-slot {
     padding-inline: 10px;
@@ -954,8 +954,7 @@ body[data-kind='page'] .hud {
 
 @media (max-width: 760px) {
   .wordmark {
-    font-size: var(--px-wordmark-small);
-    line-height: 62px;
+    --wordmark-px: 2px;
   }
   .topnav {
     inset: auto 0 calc(clamp(12px, 18vh - 106px, 48px) + env(safe-area-inset-bottom, 0px));

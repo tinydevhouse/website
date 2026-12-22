@@ -15,14 +15,11 @@
   /* Font Families */
   --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: 'Geist Mono Variable', 'SFMono-Regular', ui-monospace, monospace;
-  /* The pixel faces are rationed: Jersey 25 for the site's name, Jersey 10 for titles and headings.
-     Each is only sharp at sizes where one of its cells is a whole number of screen pixels. */
+  /* The pixel face is rationed to titles and headings; the site's name is drawn in utils/wordmark.ts.
+     It is only sharp at sizes where one of its cells is a whole number of screen pixels. */
   --font-px: 'Jersey 10', 'Geist Mono Variable', ui-monospace, monospace;
-  --font-wordmark: 'Jersey 25', var(--font-px);
   --px-heading: 37.3333px; /* 2px cells */
   --px-title: 56px; /* 3px cells, the same as the scene */
-  --px-wordmark-small: 82px; /* 2px cells */
-  --px-wordmark: 123px; /* 3px cells, the same as the scene */
   --font-read: var(--font-sans);
   --font-display: var(--font-px);
   --font-title: var(--font-px);

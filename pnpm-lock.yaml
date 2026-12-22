@@ -32,9 +32,6 @@ importers:
       '@fontsource/jersey-10':
         specifier: ^5.3.1
         version: 5.3.1
-      '@fontsource/jersey-25':
-        specifier: ^5.3.1
-        version: 5.3.1
       astro:
         specifier: ^6.4.4
         version: 6.4.4(@types/node@24.13.1)(jiti@2.7.0)(lightningcss@1.32.0)(rollup@4.61.1)(yaml@2.9.0)
@@ -488,9 +485,6 @@ packages:
 
   '@fontsource/jersey-10@5.3.1':
     resolution: {integrity: sha512-tJhUYIMt3QXXpifrnu30Vd3INe4Pp6ReY8oNITJeNDXlyyN+BXGclkRDnvBHpfaMonF1LDol3uWXaNuYxii2Uw==}
-
-  '@fontsource/jersey-25@5.3.1':
-    resolution: {integrity: sha512-vDhsIXOKhRc9DhIhu3m6brIwa3F+gvIy4YHkoz7sV/VzYexS444NKqXdAJKs79c2GIWV5BRP71sBh6vg9F947g==}
 
   '@humanfs/core@0.19.2':
     resolution: {integrity: sha512-UhXNm+CFMWcbChXywFwkmhqjs3PRCmcSa/hfBgLIb7oQ5HNb1wS0icWsGtSAUNgefHeI+eBrA8I1fxmbHsGdvA==}
@@ -3385,8 +3379,6 @@ snapshots:
   '@fontsource/geist-pixel@5.3.1': {}
 
   '@fontsource/jersey-10@5.3.1': {}
-
-  '@fontsource/jersey-25@5.3.1': {}
 
   '@humanfs/core@0.19.2':
     dependencies:
