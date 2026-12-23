@@ -2,8 +2,9 @@
 import { Image } from 'astro:assets';
 import { getCollection, render } from 'astro:content';
 import readingTimeLib from 'reading-time';
+import FormattedDate from '../../components/FormattedDate.astro';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { DATE_LOCALE, SITE_DESCRIPTION } from '../../consts';
+import { SITE_DESCRIPTION } from '../../consts';
 import { getUiText } from '../../ui';
 import { withBase } from '../../utils/paths';
 
@@ -35,48 +36,35 @@ const minutes = (body = '') => Math.max(1, Math.round(readingTimeLib(body).minut
   <main id="main-content" class="tdh-content tdh-content--index studio-index">
     <h1 class="sr-only">{tr.blogTitle}</h1>
     {
-      posts.map((post) => {
-        const postProjects = projects.filter((project) =>
-          post.local?.projects.includes(project.id)
-        );
-        return (
-          <article class="studio-layout blog-entry">
-            <time class="blog-date" datetime={post.pubDate.toISOString()}>
-              <span class="blog-day">
-                {post.pubDate.toLocaleDateString(DATE_LOCALE, { day: '2-digit' })}
-              </span>{' '}
-              <span class="tdh-meta studio-label">
-                {post.pubDate.toLocaleDateString(DATE_LOCALE, { month: 'short', year: 'numeric' })}
-              </span>
-            </time>
-            <div class="studio-preview">
-              <a class="post-title" href={withBase(`/blog/${post.id}/`)}>
-                <h2 class="tdh-title">{post.title}</h2>
-                {post.local?.heroImage && <Image src={post.local.heroImage} alt="" width={1000} />}
-              </a>
-              <p class="summary">
-                {postProjects.length > 0 && (
-                  <>
-                    About the project:{' '}
-                    {postProjects.map((project, i) => (
-                      <>
-                        {i > 0 && ', '}
-                        <a href={withBase(`/projects/${project.id}/`)}>{project.data.title}</a>
-                      </>
-                    ))}
-                    {' · '}
-                  </>
-                )}
-                {tr.readingTime(minutes(post.body))}
-              </p>
-              <p>{post.local?.description || post.excerpt}</p>
-              <a class="studio-link" href={withBase(`/blog/${post.id}/`)}>
-                Read the blog post →
-              </a>
+      posts.map((post) => (
+        <article class="studio-layout blog-entry">
+          <FormattedDate date={post.pubDate} class="blog-date" />
+          <div class="studio-preview">
+            <a class="post-title" href={withBase(`/blog/${post.id}/`)}>
+              <h2 class="tdh-title">{post.title}</h2>
+              {post.local?.heroImage && <Image src={post.local.heroImage} alt="" width={1000} />}
+            </a>
+            <div class="blog-facts">
+              {projects
+                .filter((project) => post.local?.projects.includes(project.id))
+                .map((project) => (
+                  <a class="tdh-tag" href={withBase(`/projects/${project.id}/`)}>
+                    <span>Project</span> <span>{project.data.title}</span>
+                  </a>
+                ))}
+              <span class="tdh-meta">{tr.readingTime(minutes(post.body))}</span>
             </div>
-          </article>
-        );
-      })
+            <p>{post.local?.description || post.excerpt}</p>
+            <a
+              class="studio-link blog-more"
+              href={withBase(`/blog/${post.id}/`)}
+              aria-label={`Read more: ${post.title}`}
+            >
+              Read more →
+            </a>
+          </div>
+        </article>
+      ))
     }
   </main>
 </BaseLayout>
