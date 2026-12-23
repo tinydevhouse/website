@@ -1,4 +1,5 @@
 ---
+import { Image, inferRemoteSize } from 'astro:assets';
 import type { DevlogAttachment } from '../utils/devlog-feed';
 
 interface Props {
@@ -6,17 +7,32 @@ interface Props {
 }
 
 const { file } = Astro.props;
+
+// The notes app forbids caching its media, so photos are copied into the site at build time.
+const size = file.kind === 'image' ? await inferRemoteSize(file.url) : undefined;
+const width = size && Math.min(size.width, 1600);
+const height = size && width && Math.round((size.height * width) / size.width);
 ---
 
 {
-  file.kind === 'image' ? (
-    <img class="devlog__media" src={file.url} alt="" loading="lazy" />
+  file.kind === 'image' && width && height ? (
+    <Image
+      class="devlog__media"
+      src={file.url}
+      alt=""
+      width={width}
+      height={height}
+      widths={width > 800 ? [800, width] : [width]}
+      sizes="(max-width: 700px) 100vw, 624px"
+      quality={90}
+    />
   ) : file.kind === 'video' ? (
-    <a class="devlog__play" href={file.url} data-play-video>
-      <svg width="24" height="24" viewBox="0 0 8 8" aria-hidden="true">
-        <path fill="currentColor" d="M1 0h1v1h2v1h2v1h1v2H6v1H4v1H2v1H1z" />
-      </svg>
-      Play video
+    <a class="devlog__play" href={file.url} data-play-video aria-label="Play video">
+      <span class="tdh-btn tdh-btn--quiet devlog__play-button">
+        <svg width="24" height="24" viewBox="0 0 8 8" aria-hidden="true">
+          <path fill="currentColor" d="M1 0h1v1h2v1h2v1h1v2H6v1H4v1H2v1H1z" />
+        </svg>
+      </span>
     </a>
   ) : (
     <audio class="devlog__audio" src={file.url} controls preload="none" />

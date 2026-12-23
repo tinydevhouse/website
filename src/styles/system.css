@@ -41,7 +41,7 @@
 }
 
 /* base.css fades a hovered link. A button or tab is a solid object: it changes colour and never turns see-through. */
-.tdh a:is(.tdh-slot, .tdh-btn, .tdh-tab):hover {
+.tdh a:is(.tdh-slot, .tdh-btn, .tdh-tab, .devlog__play):hover {
   opacity: 1;
 }
 

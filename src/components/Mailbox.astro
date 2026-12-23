@@ -37,11 +37,13 @@ const entries = [
   hidden
 >
   <svg aria-hidden="true" viewBox="0 0 12 9" shape-rendering="crispEdges">
-    <path fill="#b3b6c0" d="M0 1h12v7h-1v1H1V8H0z" />
-    <path fill="#d2d5dc" d="M0 0h12v8H0z" />
-    <path fill="#e9ebef" d="M0 7h1V6h2V5h2V4h2v1h2v1h2v1h1v1H0z" />
-    <path fill="#bfc3cd" d="M0 1h12v1h-1v1H9v1H8v1H7v1H5V5H4V4H3V3H1V2H0z" />
-    <path fill="#fafbfc" d="M0 0h12v1h-1v1H9v1H8v1H7v1H5V4H4V3H3V2H1V1H0z" />
+    <path fill="#b3b6c0" data-day="#b3b6c0" d="M0 1h12v7h-1v1H1V8H0z"></path>
+    <path fill="#d2d5dc" data-day="#d2d5dc" d="M0 0h12v8H0z"></path>
+    <path fill="#e9ebef" data-day="#e9ebef" d="M0 7h1V6h2V5h2V4h2v1h2v1h2v1h1v1H0z"></path>
+    <path fill="#bfc3cd" data-day="#bfc3cd" d="M0 1h12v1h-1v1H9v1H8v1H7v1H5V5H4V4H3V3H1V2H0z"
+    ></path>
+    <path fill="#fafbfc" data-day="#fafbfc" d="M0 0h12v1h-1v1H9v1H8v1H7v1H5V4H4V3H3V2H1V1H0z"
+    ></path>
   </svg>
 </button>
 <dialog id="mail" aria-labelledby="mail-title">
@@ -68,13 +70,14 @@ const entries = [
   const latest = Number(mailbox.dataset.latest);
   const key = 'tdh-mail-seen';
   let seen = 0;
-  try {
-    seen = Number(localStorage.getItem(key));
-  } catch {
-    /* Storage is optional. */
-  }
 
   function refreshMail() {
+    // Read again each time: the mailbox may have been opened in another tab.
+    try {
+      seen = Math.max(seen, Number(localStorage.getItem(key)) || 0);
+    } catch {
+      /* Storage is optional. */
+    }
     const age = Date.now() - latest;
     const unread = latest > seen && age >= 0 && age < 14 * 86400000;
     mailbox.classList.toggle('unread', unread);
@@ -82,6 +85,7 @@ const entries = [
   }
   refreshMail();
   window.addEventListener('pageshow', refreshMail);
+  window.addEventListener('storage', refreshMail);
   mailbox.addEventListener('click', () => {
     panel.showModal();
     if (!mailbox.classList.contains('unread')) return;
@@ -131,17 +135,22 @@ const entries = [
 
   @media (prefers-reduced-motion: no-preference) {
     .unread svg {
-      animation: mail-hop 3.5s steps(2) infinite;
+      animation: mail-hop 2.4s step-end infinite;
     }
   }
 
+  /* A quick hop in whole scene pixels, then a rest. */
   @keyframes mail-hop {
     0%,
-    24%,
+    16%,
     100% {
       transform: translateY(0);
     }
+    4%,
     12% {
+      transform: translateY(-3px);
+    }
+    8% {
       transform: translateY(-6px);
     }
   }

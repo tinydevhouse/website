@@ -110,8 +110,61 @@ function renderShare(post: HTMLElement) {
     }
   });
 
-  actions.append(share, status);
+  actions.append(status, share);
   return actions;
+}
+
+// Show a video's opening frame once its note is near the viewport, so the page load stays light.
+function mountVideo(link: HTMLAnchorElement) {
+  let video: HTMLVideoElement | undefined;
+
+  const loadThumbnail = () => {
+    const thumbnail = document.createElement('video');
+    thumbnail.className = 'devlog__media';
+    thumbnail.preload = 'metadata';
+    thumbnail.playsInline = true;
+    thumbnail.setAttribute('aria-hidden', 'true');
+    // iOS Safari only paints a frame before playback when given a start time.
+    thumbnail.src = `${link.href}#t=0.1`;
+    thumbnail.addEventListener('loadedmetadata', () => {
+      if (thumbnail.videoWidth && thumbnail.videoHeight) {
+        link.style.aspectRatio = `${thumbnail.videoWidth} / ${thumbnail.videoHeight}`;
+      }
+    });
+    // Without a usable video, fall back to the plain link.
+    thumbnail.addEventListener('error', () => {
+      if (thumbnail.isConnected && !link.isConnected) thumbnail.replaceWith(link);
+      thumbnail.remove();
+      video = undefined;
+    });
+    link.prepend(thumbnail);
+    video = thumbnail;
+    return thumbnail;
+  };
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      if (!video) loadThumbnail();
+    },
+    { rootMargin: '300px' }
+  );
+  observer.observe(link);
+
+  link.addEventListener('click', (event) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    observer.disconnect();
+    // Reuse the thumbnail as the player so nothing is downloaded twice.
+    const player = video ?? loadThumbnail();
+    player.removeAttribute('aria-hidden');
+    player.controls = true;
+    link.replaceWith(player);
+    player.focus({ preventScroll: true });
+    // If autoplay is restricted the native controls are still available.
+    void player.play().catch(() => {});
+  });
 }
 
 export function mountDevlog() {
@@ -119,22 +172,8 @@ export function mountDevlog() {
   if (!root || root.dataset.devlogReady === 'true') return;
   root.dataset.devlogReady = 'true';
 
-  // Keep the media URL off the player until the visitor requests playback.
   for (const link of root.querySelectorAll<HTMLAnchorElement>('[data-play-video]')) {
-    link.addEventListener('click', (event) => {
-      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      const video = document.createElement('video');
-      video.className = 'devlog__media';
-      video.controls = true;
-      video.playsInline = true;
-      video.src = link.href;
-      video.addEventListener('error', () => video.replaceWith(link), { once: true });
-      link.replaceWith(video);
-      video.focus({ preventScroll: true });
-      // If autoplay is restricted the native controls are still available.
-      void video.play().catch(() => {});
-    });
+    mountVideo(link);
   }
 
   for (const post of root.querySelectorAll<HTMLElement>('.devlog__post')) {

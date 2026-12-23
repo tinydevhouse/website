@@ -42,26 +42,16 @@
   display: block;
   width: 100%;
   height: auto;
-  border-block-start: var(--line) solid var(--rule);
 }
 
 .devlog__play {
-  display: flex;
-  gap: var(--space-3);
-  align-items: center;
-  justify-content: center;
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
   aspect-ratio: 16 / 9;
   max-height: 60vh;
   background: var(--paper-sunk);
-  border: var(--line) solid var(--rule);
-  font: var(--px-heading) var(--font-px);
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.devlog__play:hover {
-  color: var(--link);
-  border-color: currentColor;
 }
 
 video.devlog__media {
@@ -71,9 +61,23 @@ video.devlog__media {
   background: var(--outline);
 }
 
+.devlog__play .devlog__media {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  max-height: none;
+}
+
+.devlog__play .devlog__play-button {
+  position: relative;
+  align-self: center;
+  width: 60px;
+  height: 60px;
+  padding-inline: 0;
+}
+
 .devlog__carousel {
   position: relative;
-  border-block-start: var(--line) solid var(--rule);
 }
 
 .devlog__carousel-track {
@@ -93,7 +97,6 @@ video.devlog__media {
 .devlog__carousel-track .devlog__media {
   flex: 0 0 100%;
   min-width: 0;
-  border: 0;
   scroll-snap-align: start;
 }
 
@@ -161,6 +164,7 @@ video.devlog__media {
 
 .devlog__actions {
   display: flex;
+  margin-inline: auto -8px; /* line the plane itself up with the post's edge, not its tap area */
   align-items: center;
   gap: 6px;
 }

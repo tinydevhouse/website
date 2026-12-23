@@ -1035,6 +1035,11 @@ export function mountScene() {
     if (hasRoom) {
       mailbox.style.left = (mailX + 0.5) * S + 'px';
       mailbox.style.top = (mailY + 1) * S + 'px';
+      // The letter takes the scene's light, but keeps some of its own so it still stands out at night.
+      mailbox.querySelectorAll<SVGPathElement>('path[data-day]').forEach((path) => {
+        const day = hex(path.dataset.day);
+        path.setAttribute('fill', css(mix(T(day), day, 0.3)));
+      });
       const colors = {
         p: T('#785448'), l: T('#b28260'), d: T('#813737'), r: red, h: T('#dc6860'),
         s: T('#47495c'), t: slateL, w: white,

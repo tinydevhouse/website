@@ -49,6 +49,9 @@ export default defineConfig({
       },
     ],
   },
+  image: {
+    remotePatterns: [{ protocol: 'https', hostname: 'note-to-post-app.lovable.app' }],
+  },
   devToolbar: {
     enabled: false,
   },

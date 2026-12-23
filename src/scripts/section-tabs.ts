@@ -87,6 +87,9 @@ export function mountSectionTabs() {
       mountDitherPortraits(scroller, content.signal);
       mountSearchPage();
       mountDevlog();
+      if (!fromHistory && url.hash) {
+        document.getElementById(decodeURIComponent(url.hash.slice(1)))?.scrollIntoView();
+      }
       if (moveFocus || openingPanel || isHome) {
         const heading = isHome
           ? document.querySelector<HTMLElement>('.wordmark')
@@ -105,7 +108,12 @@ export function mountSectionTabs() {
   };
 
   const homeLinks = document.querySelectorAll<HTMLAnchorElement>('.topnav a');
-  for (const link of [...links, ...homeLinks, close]) {
+  const mail = document.querySelector<HTMLDialogElement>('#mail');
+  // Single posts are not sections, so their mailbox links stay ordinary page loads.
+  const mailLinks = Array.from(mail?.querySelectorAll('a') ?? []).filter((link) =>
+    sections.has(route(new URL(link.href)))
+  );
+  for (const link of [...links, ...homeLinks, ...mailLinks, close]) {
     link.addEventListener('click', (event) => {
       if (
         event.defaultPrevented ||
@@ -119,6 +127,7 @@ export function mountSectionTabs() {
       )
         return;
       event.preventDefault();
+      mail?.close();
       void show(new URL(link.href), false, event.detail === 0);
     });
   }
