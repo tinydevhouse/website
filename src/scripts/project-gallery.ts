@@ -1,6 +1,5 @@
-// Each section swap replaces the preview nodes. Release keyboard handlers with the old section.
-export function mountProjects(signal: AbortSignal) {
-  const choices = document.querySelectorAll<HTMLAnchorElement>('.project-picker a');
+export function mountProjects(root: ParentNode) {
+  const choices = root.querySelectorAll<HTMLAnchorElement>('.project-picker a');
   choices.forEach((choice) => {
     choice.addEventListener('click', (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -14,7 +13,7 @@ export function mountProjects(signal: AbortSignal) {
     });
   });
 
-  const galleries = document.querySelectorAll<HTMLElement>('[data-gallery]');
+  const galleries = root.querySelectorAll<HTMLElement>('[data-gallery]');
 
   galleries.forEach((gallery) => {
     const images = gallery.querySelectorAll<HTMLImageElement>('[data-gallery-image]');
@@ -60,15 +59,16 @@ export function mountProjects(signal: AbortSignal) {
       if (Math.abs(moved) > 40) step(moved < 0 ? 1 : -1);
     });
 
-    document.addEventListener(
-      'keydown',
-      (event) => {
-        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-        if (gallery.closest('[hidden]') || document.querySelector('dialog[open]')) return;
-        if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName ?? '')) return;
-        step(event.key === 'ArrowRight' ? 1 : -1);
-      },
-      { signal }
-    );
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      if (
+        !gallery.isConnected ||
+        gallery.closest('[hidden]') ||
+        document.querySelector('dialog[open]')
+      )
+        return;
+      if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName ?? '')) return;
+      step(event.key === 'ArrowRight' ? 1 : -1);
+    });
   });
 }

@@ -1,5 +1,3 @@
-import { onReady } from './mount';
-
 const GISCUS_ORIGIN = 'https://giscus.app';
 const GISCUS_CLIENT_SRC = `${GISCUS_ORIGIN}/client.js`;
 const GISCUS_CUSTOM_THEME_HEIGHT_BUFFER = 40;
@@ -146,21 +144,20 @@ const updateGiscusTheme = async (container: HTMLElement): Promise<void> => {
   }
 };
 
-export const mountGiscusComments = (): void => {
-  onReady(() => {
-    const container = document.getElementById('giscus-container');
-    if (!container) return;
+export function mountGiscusComments(root: ParentNode) {
+  const container = root.querySelector<HTMLElement>('#giscus-container');
+  if (!container) return;
 
-    mountResizeMessageListener();
-    void appendGiscusClient(container);
+  mountResizeMessageListener();
+  void appendGiscusClient(container);
 
-    themeObserver?.disconnect();
-    themeObserver = new MutationObserver(() => {
-      void updateGiscusTheme(container);
-    });
-    themeObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ['data-theme'],
-    });
+  if (themeObserver) return;
+  themeObserver = new MutationObserver(() => {
+    const shown = document.getElementById('giscus-container');
+    if (shown) void updateGiscusTheme(shown);
   });
-};
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['data-theme'],
+  });
+}

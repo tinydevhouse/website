@@ -8,7 +8,7 @@ const notes = (await getCollection('devlogNotes')).sort(
 );
 ---
 
-<div class="devlog" data-devlog>
+<div class="devlog">
   {
     notes.length ? (
       <ol class="devlog__list" role="list">

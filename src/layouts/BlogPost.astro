@@ -35,7 +35,7 @@ const {
 } = Astro.props;
 
 const tr = getUiText();
-const blogBase = withBase('/blog');
+const blogBase = withBase('/blog/');
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const pubDateISO = pubDate.toISOString();

@@ -24,7 +24,7 @@ const {
   relatedPosts = [],
 } = Astro.props;
 
-const projectsBase = withBase('/projects');
+const projectsBase = withBase('/projects/');
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const pubDateISO = pubDate.toISOString();
 const updatedDateISO = updatedDate?.toISOString();

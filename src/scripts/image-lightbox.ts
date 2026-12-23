@@ -1,6 +1,6 @@
 const previousFocus = new WeakMap<HTMLDialogElement, HTMLElement>();
 
-export function mountImageLightbox() {
+export function mountImageLightbox(root: ParentNode) {
   const dialog = document.getElementById('lightbox');
   if (!(dialog instanceof HTMLDialogElement)) return;
 
@@ -42,9 +42,8 @@ export function mountImageLightbox() {
     closeBtn.focus({ preventScroll: true });
   };
 
-  document.querySelectorAll<HTMLImageElement>('main img').forEach((img) => {
-    if (img.closest('a') || img.dataset.lightboxBound === 'true') return;
-    img.dataset.lightboxBound = 'true';
+  root.querySelectorAll('img').forEach((img) => {
+    if (img.closest('a')) return;
     img.classList.add('is-zoomable');
     img.setAttribute('tabindex', '0');
     img.setAttribute('role', 'button');

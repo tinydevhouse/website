@@ -167,11 +167,7 @@ function mountVideo(link: HTMLAnchorElement) {
   });
 }
 
-export function mountDevlog() {
-  const root = document.querySelector<HTMLElement>('[data-devlog]');
-  if (!root || root.dataset.devlogReady === 'true') return;
-  root.dataset.devlogReady = 'true';
-
+export function mountDevlog(root: ParentNode) {
   for (const link of root.querySelectorAll<HTMLAnchorElement>('[data-play-video]')) {
     mountVideo(link);
   }

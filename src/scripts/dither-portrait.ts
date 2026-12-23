@@ -30,13 +30,15 @@ const parseColor = (value: string) => {
   return channels.slice(0, 3);
 };
 
-const drawPortrait = (figure: Element, signal: AbortSignal) => {
+const drawPortrait = (figure: Element) => {
   const image = figure.querySelector('img');
   const canvas = figure.querySelector('canvas');
 
   if (!(image instanceof HTMLImageElement) || !(canvas instanceof HTMLCanvasElement)) return;
 
   const paint = () => {
+    // Off screen there is no size to draw at. The size observer calls again when it returns.
+    if (!figure.clientWidth || !image.naturalWidth) return;
     figure.removeAttribute('data-dither-failed');
 
     try {
@@ -88,13 +90,9 @@ const drawPortrait = (figure: Element, signal: AbortSignal) => {
     }
   };
 
-  if (image.complete) {
-    paint();
-  } else {
-    image.addEventListener('load', paint, { once: true, signal });
-  }
-
-  window.addEventListener('resize', paint, { signal });
+  image.addEventListener('load', paint, { once: true });
+  // Runs once straight away, then whenever the portrait changes size or its page is shown again.
+  new ResizeObserver(paint).observe(figure);
 
   // The colours follow the scene's time of day, so repaint when the tone changes.
   const toneObserver = new MutationObserver(paint);
@@ -102,9 +100,8 @@ const drawPortrait = (figure: Element, signal: AbortSignal) => {
     attributes: true,
     attributeFilter: ['data-tone'],
   });
-  signal.addEventListener('abort', () => toneObserver.disconnect(), { once: true });
 };
 
-export function mountDitherPortraits(root: ParentNode, signal: AbortSignal) {
-  root.querySelectorAll('[data-dither-portrait]').forEach((figure) => drawPortrait(figure, signal));
+export function mountDitherPortraits(root: ParentNode) {
+  root.querySelectorAll('[data-dither-portrait]').forEach((figure) => drawPortrait(figure));
 }
