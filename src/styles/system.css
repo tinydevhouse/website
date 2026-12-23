@@ -256,6 +256,15 @@
 .post-title:hover {
   color: var(--accent-ink);
 }
+.blog-date {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.blog-day {
+  font: 400 calc(2 * var(--px-heading)) / 60px var(--font-px); /* 4px cells */
+  font-synthesis: none;
+}
 .blog-entry img {
   height: 190px;
   object-fit: cover;
@@ -269,6 +278,14 @@
   .studio-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
+  }
+  .blog-entry {
+    gap: var(--space-4);
+  }
+  .blog-date {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-4);
   }
   .project-picker a {
     padding: 5px 10px;
